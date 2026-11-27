@@ -404,7 +404,7 @@ export function resolveInline(text, inline) {
   s = resolveGlyphs(s);
   if (capsPass && inline.capsEnabled) s = resolveCaps(s, inline.matchProperNoun);
   s = resolveSpoiler(s);
-  return s;
+  return s.replace(//g, "<br>");   // осиротевший перенос многострочного спойлера
 }
 
 // Inline footnote markers. Three shapes (fn-ревью, вердикты 1+3):
@@ -551,11 +551,22 @@ function resolveItalic(s) {
 //   • в .zml текст хранится так же закодированным: [spl]~b64:…[/spl]. Редакторы
 //     раскрывают его при открытии (decodeSpoilers) и кодируют при сохранении
 //     (encodeSpoilers); build_views.mjs кодирует открытые [spl] при сборке.
-// Обложка: голое имя файла (cover.gif) → ../img/cover.gif (как у [img]); путь/URL — как есть.
+// Обложка: голое имя файла (cover.gif) → ../img/cover.gif (как у [img]); путь/URL — как есть;
+// кавычки необязательны ([spl=cover.gif]). Регистр тега любой ([SPL]…[/SPL]).
+// Многострочный спойлер (стихи!): [spl]…[/spl] может охватывать несколько строк и строф
+// одного блока — перед разбором блоков joinSplLines() склеивает его строки через SPL_NL,
+// resolveSpoiler() возвращает их как <br>. Пересекать строку-маркер блока ([poem], [/epi]…)
+// нельзя: такой «спойлер» не склеивается и остаётся сырым.
 export const SPL_ENC_PREFIX = "~b64:";
-const SPL_TAG_RX = /\[spl(?:="[^"\n]*")?\][^\n]*?\[\/spl\]/g;
-const SPL_PLAIN_RX = /\[spl((?:="[^"\n]*")?)\]([^\n]*?)\[\/spl\]/g;
-const SPL_ENC_RX = /\[spl((?:="[^"\n]*")?)\]~b64:([A-Za-z0-9+/=]*)\[\/spl\]/g;
+const SPL_ANY_RX = /\[spl((?:=(?:"[^"\n]*"|[^\s\]"]+))?)\]([\s\S]*?)\[\/spl\]/gi;
+const SPL_ENC_RX = /\[spl((?:=(?:"[^"\n]*"|[^\s\]"]+))?)\]~b64:([A-Za-z0-9+/=]*)\[\/spl\]/gi;
+const SPL_BLOCK_LINE_RX = /\n[ \t]*\[(?!\/?spl\b)[^\]\n]*\][ \t]*(?=\n|$)/i;   // строка из одного тега-маркера блока
+const SPL_MAX_LINES = 80;
+const SPL_NL = "";   // внутренний перенос строки спойлера (private use; в выдаче → <br>)
+// Годится ли найденное [spl]…[/spl] в спойлер: не пересекает маркер блока и не «съедает» пол-статьи.
+function splSpanOk(inner) {
+  return !SPL_BLOCK_LINE_RX.test("\n" + inner) && inner.split("\n").length <= SPL_MAX_LINES;
+}
 const SPL_IMG_NAME_RX = /^[A-Za-z0-9_-]{1,64}\.(?:jpe?g|png|gif|webp)$/i;
 
 function b64EncodeUtf8(s) {
@@ -577,8 +588,14 @@ function decodeSplText(s) {
   });
 }
 function encodeSplText(s) {
-  return String(s).replace(SPL_PLAIN_RX, (m, cover, inner) =>
-    (!inner || inner.startsWith(SPL_ENC_PREFIX)) ? m : `[spl${cover}]${SPL_ENC_PREFIX}${b64EncodeUtf8(inner)}[/spl]`);
+  return String(s).replace(SPL_ANY_RX, (m, cover, inner) =>
+    (!inner || inner.startsWith(SPL_ENC_PREFIX) || !splSpanOk(inner)) ? m
+      : `[spl${cover}]${SPL_ENC_PREFIX}${b64EncodeUtf8(inner)}[/spl]`);
+}
+// Многострочный спойлер → одна логическая строка (переносы → SPL_NL) до разбора блоков.
+function joinSplLines(s) {
+  return String(s).replace(SPL_ANY_RX, (m, cover, inner) =>
+    (inner.indexOf("\n") < 0 || !splSpanOk(inner)) ? m : `[spl${cover}]${inner.replace(/\n/g, SPL_NL)}[/spl]`);
 }
 // Полный ZML: frontmatter (---…---) не трогаем, [spl] допустим только в теле.
 function splitFmRaw(zml) {
@@ -601,17 +618,21 @@ function splCoverUrl(cover) {
 // Заглушка той же «длины»: каждый видимый символ → EN SPACE (≈ ширина буквы, допускает
 // перенос строки), пробелы — пробелами. Не текст → индексировать нечего.
 function splPlaceholder(innerHtml) {
-  return innerHtml
+  // строки (<br>) сохраняются строками — обложка многострочного спойлера той же высоты
+  return innerHtml.split(/<br\s*\/?>/i).map((ln) => ln
     .replace(/<[^>]*>/g, "")
     .replace(/&(?:#\d+|#x[0-9a-f]+|[a-z]+);/gi, "x")
     .replace(/\s+/g, " ")
     .trim()
-    .replace(/[^ ]/g, "\u2002");
+    .replace(/[^ ]/g, "\u2002")).join("<br>");
 }
 function resolveSpoiler(s) {
   return s.replace(
-    /\[spl(?:="([^"]*)")?\]([\s\S]*?)\[\/spl\]/g,
-    (_, cover, inner) => {
+    /\[spl(?:=(?:"([^"]*)"|([^\s\]"]+)))?\]([\s\S]*?)\[\/spl\]/gi,
+    (_, coverQ, coverB, inner) => {
+      const cover = coverQ !== undefined ? coverQ : coverB;
+      // переносы многострочного спойлера (SPL_NL) → <br>; крайние (тег на своей строке) — прочь
+      inner = inner.replace(/^+|+$/g, "").replace(//g, "<br>");
       const style = cover ? ` style="--spl-cover:url('${splCoverUrl(cover)}')"` : "";
       return (
         `<span class="spoiler" tabindex="0" role="button" ` +
@@ -844,7 +865,7 @@ function renderHeading(b, ctx) {
   const tag = `h${level}`;
   const text = resolveInline(b.text, ctx.inline);
   // текст спойлера не должен утечь в id якоря → вырезаем [spl]…[/spl] до slug
-  const slug = b.slug || makeSlug(b.text.replace(SPL_TAG_RX, " "));
+  const slug = b.slug || makeSlug(b.text.replace(SPL_ANY_RX, " "));
   const tocLabel = tocInline(b.text, ctx);
   ctx.toc.push({ slug, label: tocLabel, level });
   return (
@@ -1744,7 +1765,7 @@ export function renderArticleParts(ctx) {
   const [fm, bodyRaw] = parseFrontmatter(zml);
   // [spl] в .zml хранится закодированным (~b64:…) — раскрываем ДО разбора блоков, чтобы
   // закодированный и открытый исходник давали байт-в-байт одинаковый HTML.
-  const body = decodeSplText(bodyRaw);
+  const body = joinSplLines(decodeSplText(bodyRaw));
   const [blocks, footnotes] = parseBody(body);
 
   const fnIdMap = {};
