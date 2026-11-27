@@ -33,6 +33,17 @@ let displayConfig = null;
 try { displayConfig = JSON.parse(readFileSync(join(docsSongs, "..", "config", "display.json"), "utf8")); }
 catch (e) { /* нет конфига → дефолты A_editorial/wide */ }
 const manifestByArt = Object.fromEntries(manifest.map((r) => [r.art, r]));
+// Статьи, созданные на сайте, в manifest.json нет — заголовок плитки-ссылки берём из
+// structure.json (как build_views), иначе [shir] рисует их битыми (a.broken, подпись = id).
+// Зеркало — docs/ya-songs.js::loadDeps (браузерный редактор песен).
+try {
+  const structure = JSON.parse(readFileSync(join(docsSongs, "..", "config", "structure.json"), "utf8"));
+  for (const a of structure.articles || []) {
+    if (a && a.art && !manifestByArt[a.art] && a.status !== "archived") {
+      manifestByArt[a.art] = { art: a.art, section: a.section || "other", title: a.title || "", url: "" };
+    }
+  }
+} catch (e) { /* нет structure.json — только manifest */ }
 
 // node build_songs.mjs [inZml] [outHtml] — по умолчанию index.zml → index.html.
 const argIn = process.argv[2];

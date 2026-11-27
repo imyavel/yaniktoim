@@ -62,10 +62,18 @@
       fetch(base + "data/proper-nouns.txt").then(t),
       fetch(base + "data/template_songs.html", { cache: "no-store" }).then(t),
       fetch(base + "data/site.json").then(j),
-      fetch("../config/display.json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+      fetch("../config/display.json").then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
+      fetch("../config/structure.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
     ]).then(function (a) {
       var manifest = a[1], byArt = {};
       manifest.forEach(function (r) { byArt[r.art] = r; });
+      // Статьи, созданные на сайте, в manifest нет — заголовок берём из structure.json
+      // (зеркало build_songs.mjs), иначе [shir] рисует их битыми ссылками с подписью-id.
+      ((a[7] && a[7].articles) || []).forEach(function (s) {
+        if (s && s.art && !byArt[s.art] && s.status !== "archived") {
+          byArt[s.art] = { art: s.art, section: s.section || "other", title: s.title || "", url: "" };
+        }
+      });
       deps = {
         renderSongs: a[0].renderSongsHtml, manifest: manifest, byArt: byArt,
         // [spl]: в .zml текст спойлера закодирован — в редакторе открытым, при сохранении обратно
