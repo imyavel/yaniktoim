@@ -30,8 +30,14 @@
 .spoiler:not(.revealed)::before{content:"";position:absolute;inset:-1px;border-radius:3px;
   background:var(--spl-cover,repeating-linear-gradient(45deg,#4a4a4a 0 7px,#2f2f2f 7px 14px));
   background-size:auto;animation:spl-shimmer 1.4s linear infinite;}
-.spoiler.revealed{cursor:auto;}
+.spoiler.revealed{cursor:auto;display:inline;}   /* открытый — обычный поток текста (многострочный с середины строки) */
 .spoiler:focus-visible{outline:2px solid currentColor;outline-offset:2px;}
+/* обложка-картинка [spl="x.gif"] — вписана целиком, без сдвига-блика (gif анимирует себя сам) */
+.spoiler[style*="--spl-cover"]:not(.revealed)::before{animation:none;
+  background:var(--spl-cover) center/var(--spl-size,contain) no-repeat,repeating-linear-gradient(45deg,#4a4a4a 0 7px,#2f2f2f 7px 14px);}
+/* картинка — в исходном размере (--spl-size:auto), а больше спойлера — целиком уменьшенная (contain); считает JS ниже */
+/* закрытый многострочный (стихи) — не выше экрана; по клику раскрывается на весь текст */
+.spoiler:not(.revealed):has(.spoiler-content br){max-height:85vh;overflow:hidden;}
 @keyframes spl-shimmer{from{background-position:0 0;}to{background-position:20px 0;}}
 @media (prefers-reduced-motion:reduce){.spoiler:not(.revealed)::before{animation:none;}}
 /* audio narration 🎧 by H1 — structural, theme-agnostic (themes may refine). */
@@ -69,6 +75,13 @@ h2 + .sec-sub, h2.subtitle + .sec-sub{margin-top:-.5em;}
   font-style:normal;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;
   scroll-margin-top:1.4rem;text-decoration:none;}
 .faw-l .faw-cap{font-style:inherit;}
+/* [img] — иллюстрация в теле (ZML3 §2.7): <figure class="zimg"> + опц. <figcaption>.
+   База через :where() (0-специфичность → тема перебивает, хотя <style> идёт после
+   <link> темы). Структурно: блок по центру, картинка не шире колонки, подпись мельче/
+   приглушённая. Темы могут уточнить рамку/тень/типографику подписи (как у img.cover). */
+:where(.zimg){margin:1.6rem auto;text-align:center;}
+:where(.zimg img){display:block;max-width:100%;height:auto;margin:0 auto;}
+:where(.zimg figcaption){margin-top:.5em;font-size:.86em;font-style:italic;opacity:.72;line-height:1.45;text-indent:0;text-align:center;}
 /* fn-ревью (2026-06-12) — структурная база новых конструкций; темы уточняют. */
 /* [^N] в H1: sup-маркер на глаз отличим от текста заголовка (THEME_CONTRACT). */
 h1#article-title sup{font-size:.42em;font-weight:400;line-height:0;letter-spacing:normal;vertical-align:super;}
@@ -138,9 +151,26 @@ details.music[open] .trk-play{transform:rotate(90deg);}
 /* viewbar — управление видом статьи (тема/ширина/оригинал/править).
    Сидит в одной строке с крошками (крошки слева, управление справа).
    Здесь только структура; типографика/цвета — у темы (.viewbar в THEME_CONTRACT). */
-header.breadcrumbs{display:flex;gap:1.2em;row-gap:.3em;align-items:baseline;flex-wrap:wrap;}
-/* крошки ВСЕГДА слева — перебиваем темы, центрирующие шапку (B_manuscript/ar_deco). */
-header.breadcrumbs .crumbs{flex:1 1 auto;text-align:left;}
+/* Шапка ZML-вида ЗАКРЕПЛЕНА вверху (sticky) — как панель в «оригинале». Фон/линия
+   берутся из переменных темы (--bg/--rule), поэтому работает на всех 5 темах.
+   Верхний отступ над панелью ВСЕГДА одинаков: обнуляем padding-top у .wrap (иначе у
+   верха страницы он добавлялся к собственному отступу панели, и зазор «прыгал» после
+   прокрутки), зазор задаёт только сама панель. */
+.wrap{padding-top:0;}
+header.breadcrumbs{display:flex;gap:1.2em;row-gap:.3em;align-items:center;flex-wrap:wrap;
+  position:sticky;top:0;z-index:50;background:var(--bg,#fff);padding-top:.55rem;
+  transition:transform .25s ease;}
+/* авто-скрытие: скролл вниз — панель уезжает вверх; вверх (или у самого верха) —
+   возвращается. Класс .tn-tuck вешает boot-скрипт по направлению прокрутки. */
+header.breadcrumbs.tn-tuck{transform:translateY(-115%);}
+/* Иконочная навигация СЛЕВА (Главная/Раздел/Назад/Вперёд) — перебиваем темы,
+   центрирующие шапку (B_manuscript/ar_deco): flex-grow толкает .viewbar вправо. */
+header.breadcrumbs .topnav{display:inline-flex;align-items:center;gap:.15em;flex:1 1 auto;text-align:left;}
+.tn-ico{display:inline-flex;align-items:center;justify-content:center;width:34px;height:30px;
+  border-radius:6px;color:inherit;text-decoration:none;border-bottom:none;}
+.tn-ico svg{width:18px;height:18px;display:block;}
+.tn-ico:hover{background:color-mix(in srgb,currentColor 14%,transparent);}
+.tn-ico[hidden]{display:none;}
 .viewbar{display:flex;gap:1.1em;row-gap:.3em;align-items:center;flex-wrap:wrap;
   font-size:.78rem;margin:0 0 0 auto;}
 .viewbar label{display:inline-flex;gap:.35em;align-items:center;white-space:nowrap;}
@@ -171,7 +201,12 @@ body.legacy-active .viewbar{position:fixed;top:0;right:0;z-index:60;margin:0;
 <span class="pf-artid" data-pagefind-weight="10" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">Артикль №0BC</span>
 <div class="wrap w-wide">
 <header class="breadcrumbs">
-<span class="crumbs"><a href="../index.html">Главная</a><span class="sep">›</span><a href="../shoshana/index.html">Роза Среди Шипов</a></span>
+<nav class="topnav" aria-label="Навигация">
+  <a class="tn-ico" href="../index.html" title="Главная" aria-label="Главная"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-5h4v5"/></svg></a>
+  <a class="tn-ico tn-section" href="../shoshana/index.html" title="Раздел: Роза Среди Шипов" aria-label="Раздел: Роза Среди Шипов"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="9" y1="6" x2="20" y2="6"/><line x1="9" y1="12" x2="20" y2="12"/><line x1="9" y1="18" x2="20" y2="18"/><line x1="4" y1="6" x2="4.01" y2="6"/><line x1="4" y1="12" x2="4.01" y2="12"/><line x1="4" y1="18" x2="4.01" y2="18"/></svg></a>
+  <a class="tn-ico tn-prev" href="15R.html"  title="Предыдущая статья" aria-label="Предыдущая статья"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></a>
+  <a class="tn-ico tn-next" href="0B6.html"  title="Следующая статья" aria-label="Следующая статья"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></a>
+</nav>
 <nav class="viewbar" aria-label="Вид статьи">
   <label>Тема
     <select id="zml-theme">
@@ -197,8 +232,6 @@ body.legacy-active .viewbar{position:fixed;top:0;right:0;z-index:60;margin:0;
 <p class="byline">Элиягу Бар Малей · #0BC · 2020-11-12 · Источник: <a href="https://proza.ru/2022/05/08/958" target="_blank" rel="noopener">proza.ru/2022/05/08/958</a></p>
 <article>
 
-<p class="line line-dateline">12 ноября 2020 г.</p>
-
 <p>«Из действий Твоих познаю Тебя»<sup id="cite_ref-5"><a href="#cite_note-5">[5]</a></sup> и «Свет, содержащийся в Торе, возвращает к Источнику»<sup id="cite_ref-6"><a href="#cite_note-6">[6]</a></sup> - два основных принципа работы в методике и науке Каббала. Это говорит нам о том, что возможно включиться «действием» в действие Творца, чтобы стать подобным Ему по свойствам, и это при том, что природа этих действий Самого Творца, и у творений, отличается, что называется, «как восток от запада», поскольку они противонаправлены относительно друг друга и, казалось бы, не должно быть способа совершить такое же действие, как то, которое совершает Творец, вместе с Ним, если исходить из «нормальной логики». Но Природа<sup id="cite_ref-1"><a href="#cite_note-1">[1]</a></sup> решила для нас эту «проблему и задачу», разделив душу человека на множество частей, существующих в форме свойств «захар и некева», и, таким образом, создав возможность продвигаться путем «частичного подобия», когда достижение «подобия» лишь в какой-то мере своего желания желанию Творца тоже совершает в душе «полезную работу», равную по значению достигнутой мере подобия свойств, благодаря «взаимовключению» наших душ и свойств друг в друга, благодаря сотрудничеству, которое мы называем «объединением». И то же самое касается действия и намерения, поскольку Сама Малхут Бесконечности в результате «исправления на отдачу» совершает действие с намерением, - что-то такое, чего не было раньше (до создания творений, и подъема ими МАН за товарищей в Круге). Ее действие определяется как «получение», и на это свойство мы повлиять никак не можем — оно выше категорий времени, пространства и изменения. Но привнося в это действие «получения» намерение «ради отдачи» в виде МАН, мы в итоге производим то, что казалось абсолютно невозможным — превращение получения в отдачу. И облачение в «этот мир» в результате этого действия «Света Жизни и Любви» Ор Хохма. Это происходит исключительно благодаря доброму объединению между людьми, то есть объединению в «смешанном Круге» мужчин и женщин в форме Заповеди «милосердия»<sup id="cite_ref-2"><a href="#cite_note-2">[2]</a></sup> и подъему молитвы.</p>
 
 <p>Точно также каббалисты всегда знали, и использовали другую «Заповедь» для того, чтобы превратить получение в отдачу, то есть, обрести духовное продвижение и опыт, включившись, в какой-то мере, в действие Творца, научившись совершать «отдачу», «выше» и вопреки природе самого творения, которое только «получает» - это заповедь «Маасер» (от слова «маасе — действие»), в котором люди, желающие приблизиться к «духовным свойствам», включившись в действие Творца, но не имеющие пока «ЦЕЛЕМ»<sup id="cite_ref-3"><a href="#cite_note-3">[3]</a></sup> - необходимой ступени «подобия свойств», чтобы осуществить это автономно и независимо, объединялись посредством осуществления «простого действия» (без требуемого намерения) с теми людьми, у которых необходимая ступень есть, и есть все условия для формирования необходимого намерения, достигая этим включения одного в другое, и, благодаря этому, объединяясь в этом действии «как один человек с одним сердцем», «автоматически», за счет срабатывания «духовного закона подобия свойств», получая возможность совершить это «простое действие» с намерением «ради отдачи», и этим задействуя на себя «Свет Торы», воздействие Высшей управляющей Силы со стороны «добра», то есть позволяя человеку совершить работу, очищающую его душу и приближающую его самого и весь мир к слиянию с Творцом в подобии свойств (поскольку в духовном эта душа все равно всегда «одна», на сколько частей мы бы ее не «делили» своим восприятием «в этом мире», а значит, все, что происходит в ней, происходит только относительно всей совокупности целого, а не «по отдельности» с ее «составными частями»).</p>
@@ -214,9 +247,9 @@ body.legacy-active .viewbar{position:fixed;top:0;right:0;z-index:60;margin:0;
 <h2 id="notes">Примечания <a class="back-to-toc" href="#article-title" title="К началу статьи">↑</a></h2>
 <ol class="notes">
 <li id="cite_note-1" value="1"><a class="backref" href="#cite_ref-1" title="Вернуться к месту в тексте">↑</a> Природа=Элоким=Бина=Творец=«желание отдавать»</li>
-<li id="cite_note-2" value="2"><a class="backref" href="#cite_ref-2" title="Вернуться к месту в тексте">↑</a> Заповедь девятая, РАШБИ, Книга Зоар, Том 1 (Предисловия), п. 233 <a class="zohar" href="https://imyavel.github.io/zohar-sulam/akdama/029.html">Книга Зоар. Введение (Акдама). Девятая заповедь</a></li>
-<li id="cite_note-3" value="3"><a class="backref" href="#cite_ref-3" title="Вернуться к месту в тексте">↑</a> Заповедь десятая, РАШБИ, Книга Зоар, Том 1 (Предисловия), п. 237 <a class="zohar" href="https://imyavel.github.io/zohar-sulam/akdama/030.html">Книга Зоар. Введение (Акдама). Десятая заповедь</a></li>
-<li id="cite_note-4" value="4"><a class="backref" href="#cite_ref-4" title="Вернуться к месту в тексте">↑</a> «Сказано о нем: «Если правитель народа не исправляется первым, то не исправляется и народ». Где мы это изучаем? В парцуфе Атик Йомин: пока он не совершит свои исправления, не будут исправлены все те, кто должен исправиться; и все миры будут разрушены. В час, когда святой Атик, скрытый более всех скрытых, пожелал совершить исправление, он установил всё в виде захара и нуквы (мужчины и женщины). Он поднял Малхут в Бину, и стала Малхут нуквой во всех сфирот, и каждая сфира [то есть Круг, «десятка» - КЖ] стала включать захара и нукву (мужчину и женщину).» .«Кто создал их», по Элияу, Книга Зоар, РАШБИ, п. 13 <a class="zohar" href="https://imyavel.github.io/zohar-sulam/akdama/004.html">Книга Зоар. Введение (Акдама). «МИ бара ЭЛЕ» Элияhу</a></li>
+<li id="cite_note-2" value="2"><a class="backref" href="#cite_ref-2" title="Вернуться к месту в тексте">↑</a> <a class="zohar" href="https://imyavel.github.io/zohar-sulam/akdama/029.html#p233">Книга Зоар, Предисловие, Девятая заповедь, § 233</a></li>
+<li id="cite_note-3" value="3"><a class="backref" href="#cite_ref-3" title="Вернуться к месту в тексте">↑</a> <a class="zohar" href="https://imyavel.github.io/zohar-sulam/akdama/030.html#p237">Книга Зоар, Предисловие, Десятая заповедь, § 237</a></li>
+<li id="cite_note-4" value="4"><a class="backref" href="#cite_ref-4" title="Вернуться к месту в тексте">↑</a> «Сказано о нем: «Если правитель народа не исправляется первым, то не исправляется и народ». Где мы это изучаем? В парцуфе Атик Йомин: пока он не совершит свои исправления, не будут исправлены все те, кто должен исправиться; и все миры будут разрушены. В час, когда святой Атик, скрытый более всех скрытых, пожелал совершить исправление, он установил всё в виде захара и нуквы (мужчины и женщины). Он поднял Малхут в Бину, и стала Малхут нуквой во всех сфирот, и каждая сфира [то есть Круг, «десятка» - КЖ] стала включать захара и нукву (мужчину и женщину).» <a class="zohar" href="https://imyavel.github.io/zohar-sulam/akdama/004.html#p13">Книга Зоар, Предисловие, «МИ бара ЭЛЕ» Элияhу, § 13</a></li>
 <li id="cite_note-5" value="5"><a class="backref" href="#cite_ref-5" title="Вернуться к месту в тексте">↑</a> По поводу уподобления по форме. РАБАШ. Записки, 332.</li>
 <li id="cite_note-6" value="6"><a class="backref" href="#cite_ref-6" title="Вернуться к месту в тексте">↑</a> «И отсюда пойми сказанное в Зоар: "Благодаря этой книге выйдут сыны Израиля из изгнания". И это встречается также еще во многих источниках, в которых говорится, что только распространением науки Каббала в массах, удостоимся мы полного освобождения. И сказано мудрецами: "Свет ее возвращает к источнику". И разъяснили это с четким намерением показать нам, что только свет, содержащийся в ней, как золотые яблоки в серебряной оправе, является средством, способным возвратить человека к его Источнику. Так что каждый в отдельности и все вместе не смогут выполнить своего предназначения, ради которого были созданы, кроме как постижением внутренней части Торы и ее тайн.» Предисловие к книге Паним Меирот, п. 5, Бааль Сулам. см. также: Шамати 6</li>
 </ol>
@@ -621,12 +654,39 @@ body.legacy-active .viewbar{position:fixed;top:0;right:0;z-index:60;margin:0;
       a.addEventListener('blur',  scheduleHide);
     });
   }
+  // [spl]: содержимое лежит base64(UTF-8) в data-spl (не индексируется поисковиками);
+  // по клику / Enter / Space раскодируем, вставляем вместо заглушки и снимаем обложку.
+  function splDecode(b){
+    try {
+      var bin = atob(b), u = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+      return new TextDecoder('utf-8').decode(u);
+    } catch(e){ return null; }
+  }
+  // Обложка-картинка спойлера: в исходном размере, если помещается; иначе — целиком уменьшенная.
+  function splFitCover(sp){
+    var im = sp._splImg; if (!im || sp.classList.contains('revealed')) return;
+    var r = sp.getBoundingClientRect();
+    sp.style.setProperty('--spl-size', im.naturalWidth <= r.width && im.naturalHeight <= r.height ? 'auto' : 'contain');
+  }
+  window.addEventListener('resize', function(){ document.querySelectorAll('.spoiler').forEach(splFitCover); });
   function bindSpoilers(){
     document.querySelectorAll('.spoiler').forEach(function(sp){
       if (sp.dataset.splBound) return; sp.dataset.splBound = '1';
-      function reveal(){ sp.classList.add('revealed'); }
+      var cm = /--spl-cover:\s*url\((['"]?)([^'")]+)\1\)/.exec(sp.getAttribute('style') || '');
+      if (cm) { var im = new Image(); im.onload = function(){ sp._splImg = im; splFitCover(sp); }; im.src = cm[2]; }
+      function reveal(){
+        if (sp.classList.contains('revealed')) return;
+        var enc = sp.getAttribute('data-spl'), box = sp.querySelector('.spoiler-content');
+        if (enc !== null && box) { var h = splDecode(enc); if (h !== null) box.innerHTML = h; }
+        sp.removeAttribute('data-spl');
+        sp.classList.add('revealed');
+        sp.removeAttribute('role'); sp.removeAttribute('tabindex'); sp.removeAttribute('aria-label');
+        bindFootnotes();   // сноски внутри открытого спойлера
+      }
       sp.addEventListener('click', reveal);
       sp.addEventListener('keydown', function(e){
+        if (e.target !== sp || sp.classList.contains('revealed')) return;   // Enter по ссылке внутри — не глушим
         if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); reveal(); }
       });
     });
@@ -709,6 +769,17 @@ body.legacy-active .viewbar{position:fixed;top:0;right:0;z-index:60;margin:0;
     sh.appendChild(legacyTpl.content.cloneNode(true));
     document.body.appendChild(legacyHost);
     runLegacyScripts(sh);                                          // оживить плеер/сноски
+    // Якорные ссылки (#оглавление, #сноски-туда-обратно, #top) внутри Shadow DOM нативно
+    // НЕ прокручивают: фрагмент резолвится в light-DOM, а цель — в шадоу. Перехватываем и
+    // скроллим вручную по sh.getElementById (пустой/несуществующий якорь, напр. #top → вверх).
+    sh.addEventListener('click', function(e){
+      var a = e.target && e.target.closest && e.target.closest('a[href^="#"]');
+      if (!a) return;
+      e.preventDefault();
+      var t = sh.getElementById(a.getAttribute('href').slice(1));
+      if (t) t.scrollIntoView();                                   // нативный мгновенный «прыжок», как в оригинале
+      else window.scrollTo(0, 0);                                  // #top / пустой якорь
+    });
     var vb = document.querySelector('.viewbar');                   // виджет вида — наружу .wrap,
     if (vb){ legacyVbHome = vb.parentNode; document.body.appendChild(vb); } // чтобы пережил display:none
     var yo = sh.querySelector('.ya-old');                          // фон старого body → на страницу
@@ -742,21 +813,17 @@ body.legacy-active .viewbar{position:fixed;top:0;right:0;z-index:60;margin:0;
     alignPoemsSoon();
   });
 
-  // Ф8′ ре-резолвинг вида. Настройки Admin (global design/width + правила по
-  // разделам/типам, с приоритетом per-article frontmatter) распространяются на
-  // ВСЕХ через ОДИН resolveDisplay (зеркало render.js). Залогинен → личные правила
-  // из worker KV (/api/settings); аноним → глобальный display.json (тот же файл,
-  // что коммитит Admin) → правки Admin доходят до анонимов В РАНТАЙМЕ, не только
-  // редирект «new/old». Запечённая build_views тема — лишь стартовый/no-JS дефолт:
-  // если совпадает с резолвом (обычный случай), apply() ничего не трогает (нет мигания).
+  // Ре-резолвинг вида. Вид сайта ОБЩИЙ для всех (per-user отменён): дизайн/ширина
+  // + правила по разделам/типам берём из глобального config/display.json (приоритет
+  // per-article frontmatter). Один resolveDisplay (зеркало render.js) для всех —
+  // правки админа доходят до читателей в рантайме. Запечённая build_views тема —
+  // стартовый/no-JS дефолт: совпал с резолвом (обычный случай) → apply() молчит (нет мигания).
   (function(){
     var body = document.body;
     var section = body.getAttribute('data-art-section') || '';
     var type    = body.getAttribute('data-art-type') || '';
     var fmTheme = body.getAttribute('data-fm-theme') || '';
     var fmWidth = body.getAttribute('data-fm-width') || '';
-    var worker  = (body.getAttribute('data-worker') || '').replace(/\/+$/, '');
-    var sess; try { sess = JSON.parse(localStorage.getItem('ya_session')||'null'); } catch(e){}
     function resolve(cfg){
       var g=(cfg&&cfg.global)||{}, rules=(cfg&&cfg.rules)||[], rd='', rw='';
       for (var i=0;i<rules.length;i++){ var m=rules[i]&&rules[i].match; if(!m) continue;
@@ -765,21 +832,49 @@ body.legacy-active .viewbar{position:fixed;top:0;right:0;z-index:60;margin:0;
       return { design:(fmTheme||rd||g.design||'A_editorial'),
                width:(fmWidth||rw||g.width||'wide') };
     }
+    // Резолвер мог дать дизайн, которого нет в селекте — типичный случай: design==="old",
+    // но у статьи нет архивного html, и опция «old» удалена выше. Тогда sel.value="old" стал бы
+    // "" → change-хендлер выставил бы href="../themes/.css" (404, статья без темы). Фолбэк:
+    // swiss, иначе первая доступная опция.
+    function pickDesign(want){
+      if (!sel || sel.querySelector('option[value="'+want+'"]')) return want;
+      if (sel.querySelector('option[value="swiss"]')) return 'swiss';
+      var first = sel.querySelector('option');
+      return first ? first.value : want;
+    }
     function apply(d){
-      if (sel && sel.value!==d.design){ sel.value=d.design; sel.dispatchEvent(new Event('change')); }
+      var want = pickDesign(d.design);
+      if (sel && sel.value!==want){ sel.value=want; sel.dispatchEvent(new Event('change')); }
       var w = /narrow|820/.test(d.width)?'narrow':'wide';
       if (wsel && wsel.value!==w){ wsel.value=w; wsel.dispatchEvent(new Event('change')); }
     }
-    // залогинен с воркером → личный KV; иначе (аноним) → общий display.json.
-    var src = (sess && sess.token && worker)
-      ? fetch(worker+'/api/settings',{headers:{Authorization:'Bearer '+sess.token}})
-      : fetch('../config/display.json',{cache:'no-cache'});
-    src.then(function(r){ return r.ok?r.json():null; })
+    // общий вид для всех → один источник config/display.json (его коммитит админка).
+    fetch('../config/display.json',{cache:'no-cache'})
+       .then(function(r){ return r.ok?r.json():null; })
        .then(function(cfg){ if(cfg) apply(resolve(cfg)); })
        .catch(function(){});
   })();
+
+  // Авто-скрытие закреплённой панели: вниз — прячем (уезжает вверх), вверх или у
+  // самого верха — показываем. Пороги ±4px гасят дрожание. requestAnimationFrame —
+  // не дёргаем layout на каждый scroll-эвент.
+  (function(){
+    var hdr = document.querySelector('header.breadcrumbs');
+    if (!hdr) return;
+    var lastY = window.pageYOffset || 0, ticking = false;
+    function upd(){
+      var y = window.pageYOffset || 0;
+      if (y <= 4) hdr.classList.remove('tn-tuck');               // у верха — всегда видна
+      else if (y > lastY + 4) hdr.classList.add('tn-tuck');      // вниз — прячем
+      else if (y < lastY - 4) hdr.classList.remove('tn-tuck');   // вверх — возвращаем
+      lastY = y; ticking = false;
+    }
+    window.addEventListener('scroll', function(){
+      if (!ticking){ ticking = true; requestAnimationFrame(upd); }
+    }, { passive: true });
+  })();
 })();
 </script>
-<script src="../ya-edit.js" defer></script>
+<script src="../ya-edit.js?v=20261127-04" defer></script>
 </body>
 </html>

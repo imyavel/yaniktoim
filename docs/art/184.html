@@ -31,8 +31,14 @@
 .spoiler:not(.revealed)::before{content:"";position:absolute;inset:-1px;border-radius:3px;
   background:var(--spl-cover,repeating-linear-gradient(45deg,#4a4a4a 0 7px,#2f2f2f 7px 14px));
   background-size:auto;animation:spl-shimmer 1.4s linear infinite;}
-.spoiler.revealed{cursor:auto;}
+.spoiler.revealed{cursor:auto;display:inline;}   /* открытый — обычный поток текста (многострочный с середины строки) */
 .spoiler:focus-visible{outline:2px solid currentColor;outline-offset:2px;}
+/* обложка-картинка [spl="x.gif"] — вписана целиком, без сдвига-блика (gif анимирует себя сам) */
+.spoiler[style*="--spl-cover"]:not(.revealed)::before{animation:none;
+  background:var(--spl-cover) center/var(--spl-size,contain) no-repeat,repeating-linear-gradient(45deg,#4a4a4a 0 7px,#2f2f2f 7px 14px);}
+/* картинка — в исходном размере (--spl-size:auto), а больше спойлера — целиком уменьшенная (contain); считает JS ниже */
+/* закрытый многострочный (стихи) — не выше экрана; по клику раскрывается на весь текст */
+.spoiler:not(.revealed):has(.spoiler-content br){max-height:85vh;overflow:hidden;}
 @keyframes spl-shimmer{from{background-position:0 0;}to{background-position:20px 0;}}
 @media (prefers-reduced-motion:reduce){.spoiler:not(.revealed)::before{animation:none;}}
 /* audio narration 🎧 by H1 — structural, theme-agnostic (themes may refine). */
@@ -70,6 +76,13 @@ h2 + .sec-sub, h2.subtitle + .sec-sub{margin-top:-.5em;}
   font-style:normal;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;
   scroll-margin-top:1.4rem;text-decoration:none;}
 .faw-l .faw-cap{font-style:inherit;}
+/* [img] — иллюстрация в теле (ZML3 §2.7): <figure class="zimg"> + опц. <figcaption>.
+   База через :where() (0-специфичность → тема перебивает, хотя <style> идёт после
+   <link> темы). Структурно: блок по центру, картинка не шире колонки, подпись мельче/
+   приглушённая. Темы могут уточнить рамку/тень/типографику подписи (как у img.cover). */
+:where(.zimg){margin:1.6rem auto;text-align:center;}
+:where(.zimg img){display:block;max-width:100%;height:auto;margin:0 auto;}
+:where(.zimg figcaption){margin-top:.5em;font-size:.86em;font-style:italic;opacity:.72;line-height:1.45;text-indent:0;text-align:center;}
 /* fn-ревью (2026-06-12) — структурная база новых конструкций; темы уточняют. */
 /* [^N] в H1: sup-маркер на глаз отличим от текста заголовка (THEME_CONTRACT). */
 h1#article-title sup{font-size:.42em;font-weight:400;line-height:0;letter-spacing:normal;vertical-align:super;}
@@ -139,9 +152,26 @@ details.music[open] .trk-play{transform:rotate(90deg);}
 /* viewbar — управление видом статьи (тема/ширина/оригинал/править).
    Сидит в одной строке с крошками (крошки слева, управление справа).
    Здесь только структура; типографика/цвета — у темы (.viewbar в THEME_CONTRACT). */
-header.breadcrumbs{display:flex;gap:1.2em;row-gap:.3em;align-items:baseline;flex-wrap:wrap;}
-/* крошки ВСЕГДА слева — перебиваем темы, центрирующие шапку (B_manuscript/ar_deco). */
-header.breadcrumbs .crumbs{flex:1 1 auto;text-align:left;}
+/* Шапка ZML-вида ЗАКРЕПЛЕНА вверху (sticky) — как панель в «оригинале». Фон/линия
+   берутся из переменных темы (--bg/--rule), поэтому работает на всех 5 темах.
+   Верхний отступ над панелью ВСЕГДА одинаков: обнуляем padding-top у .wrap (иначе у
+   верха страницы он добавлялся к собственному отступу панели, и зазор «прыгал» после
+   прокрутки), зазор задаёт только сама панель. */
+.wrap{padding-top:0;}
+header.breadcrumbs{display:flex;gap:1.2em;row-gap:.3em;align-items:center;flex-wrap:wrap;
+  position:sticky;top:0;z-index:50;background:var(--bg,#fff);padding-top:.55rem;
+  transition:transform .25s ease;}
+/* авто-скрытие: скролл вниз — панель уезжает вверх; вверх (или у самого верха) —
+   возвращается. Класс .tn-tuck вешает boot-скрипт по направлению прокрутки. */
+header.breadcrumbs.tn-tuck{transform:translateY(-115%);}
+/* Иконочная навигация СЛЕВА (Главная/Раздел/Назад/Вперёд) — перебиваем темы,
+   центрирующие шапку (B_manuscript/ar_deco): flex-grow толкает .viewbar вправо. */
+header.breadcrumbs .topnav{display:inline-flex;align-items:center;gap:.15em;flex:1 1 auto;text-align:left;}
+.tn-ico{display:inline-flex;align-items:center;justify-content:center;width:34px;height:30px;
+  border-radius:6px;color:inherit;text-decoration:none;border-bottom:none;}
+.tn-ico svg{width:18px;height:18px;display:block;}
+.tn-ico:hover{background:color-mix(in srgb,currentColor 14%,transparent);}
+.tn-ico[hidden]{display:none;}
 .viewbar{display:flex;gap:1.1em;row-gap:.3em;align-items:center;flex-wrap:wrap;
   font-size:.78rem;margin:0 0 0 auto;}
 .viewbar label{display:inline-flex;gap:.35em;align-items:center;white-space:nowrap;}
@@ -172,7 +202,12 @@ body.legacy-active .viewbar{position:fixed;top:0;right:0;z-index:60;margin:0;
 <span class="pf-artid" data-pagefind-weight="10" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">Артикль №184</span>
 <div class="wrap w-wide">
 <header class="breadcrumbs">
-<span class="crumbs"><a href="../index.html">Главная</a><span class="sep">›</span><a href="../shoshana/index.html">Роза Среди Шипов</a></span>
+<nav class="topnav" aria-label="Навигация">
+  <a class="tn-ico" href="../index.html" title="Главная" aria-label="Главная"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-5h4v5"/></svg></a>
+  <a class="tn-ico tn-section" href="../shoshana/index.html" title="Раздел: Роза Среди Шипов" aria-label="Раздел: Роза Среди Шипов"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="9" y1="6" x2="20" y2="6"/><line x1="9" y1="12" x2="20" y2="12"/><line x1="9" y1="18" x2="20" y2="18"/><line x1="4" y1="6" x2="4.01" y2="6"/><line x1="4" y1="12" x2="4.01" y2="12"/><line x1="4" y1="18" x2="4.01" y2="18"/></svg></a>
+  <a class="tn-ico tn-prev" href="07I.html"  title="Предыдущая статья" aria-label="Предыдущая статья"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></a>
+  <a class="tn-ico tn-next" href="138.html"  title="Следующая статья" aria-label="Следующая статья"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></a>
+</nav>
 <nav class="viewbar" aria-label="Вид статьи">
   <label>Тема
     <select id="zml-theme">
@@ -199,36 +234,26 @@ body.legacy-active .viewbar{position:fixed;top:0;right:0;z-index:60;margin:0;
 <p class="byline">Элиягу Бар Малей · #184 · 2021-08-04 · Источник: <a href="https://proza.ru/2021/08/05/94" target="_blank" rel="noopener">proza.ru/2021/08/05/94</a></p>
 <article>
 
-<p class="line line-dateline">4 августа 2021 г.</p>
-
 <p>Завершающая (урок, совместная) молитва Адама</p>
 
-<p>1</p>
-
-<p>Благодарим и просим Господа за наших дорогих товарищей и подруг, с кем Ты, Господь, соединял нас, с кем мы были вместе, и кто находится на той ступени, из которой Ты, Господь, удостоил нас "родиться" в Круге Жизни. Просим, чтобы наши друзья удостоились, все, Господь, стремящиеся к Тебе, чтобы они на самом деле достигли Тебя, достигли Твоей благословенной Цели, и включились, Господь, в тот величественный процесс "Конечного Исправления", который Ты, Господь, удостаиваешь раскрывать, посредством соединения в "смешанном" Круге служащих Тебе мужчин и женщин. Удостаиваешь посредством возможности придти к ступени "Я, а не посланник", когда человек действительно соизмеряет весь свой Путь, и свои намерения, стремления, которые есть в его жизни, с Тобой, Господь, а не с Твоими посланниками, и не с тем, что он выучил, что ему сказал кто-то, или что он прочитал где-то. То есть во что он верит не сам, не по собственному решению выбрать это, а во что он верит, используя для этого Силу "духовного общества". Поскольку этот период относится к "подготовке". Необходимой, разумеется, без которой никуда, но который включается в более совершенную уже ступень, Господь, Твоего служения посредством Круга Жизни. Когда и эта "ступень подготовки" включается в Круг, в котором циркулирует Твой, Господь, Свет (Хохма) открыто и явно, поскольку он связан со своей "предыдущей ступенью" - через которую Ты, Господь, проводишь в этот мир Свой благословенный Свет.</p>
+<p>1. Благодарим и просим Господа за наших дорогих товарищей и подруг, с кем Ты, Господь, соединял нас, с кем мы были вместе, и кто находится на той ступени, из которой Ты, Господь, удостоил нас "родиться" в Круге Жизни. Просим, чтобы наши друзья удостоились, все, Господь, стремящиеся к Тебе, чтобы они на самом деле достигли Тебя, достигли Твоей благословенной Цели, и включились, Господь, в тот величественный процесс "Конечного Исправления", который Ты, Господь, удостаиваешь раскрывать, посредством соединения в "смешанном" Круге служащих Тебе мужчин и женщин. Удостаиваешь посредством возможности придти к ступени "Я, а не посланник", когда человек действительно соизмеряет весь свой Путь, и свои намерения, стремления, которые есть в его жизни, с Тобой, Господь, а не с Твоими посланниками, и не с тем, что он выучил, что ему сказал кто-то, или что он прочитал где-то. То есть во что он верит не сам, не по собственному решению выбрать это, а во что он верит, используя для этого Силу "духовного общества". Поскольку этот период относится к "подготовке". Необходимой, разумеется, без которой никуда, но который включается в более совершенную уже ступень, Господь, Твоего служения посредством Круга Жизни. Когда и эта "ступень подготовки" включается в Круг, в котором циркулирует Твой, Господь, Свет (Хохма) открыто и явно, поскольку он связан со своей "предыдущей ступенью" - через которую Ты, Господь, проводишь в этот мир Свой благословенный Свет.</p>
 
 <p>Свет, соединяющий Твое творение, и удостаивающий человека быть в сотрудничестве с Тобой в Твоем величественном действии "создания человека", Господь. Да будет так, как хочешь Ты, и удостой, Господь, раба Твоего, и его возлюбленную сестру, и Твой Круг Жизни, приближать, Господь, благословенный час Твоего великого "Конца Исправления". Да будет так, как хочешь Ты вовеки, Амен.</p>
 
-<p>2</p>
-
-<p>Амен ве Амен, Господь, благодарю Тебя за молитву, благодарю, Господь, за вдохновение, и за слова молитвы, Господь, которые Ты проводишь через наше единое Сердце. И его молитва звучит, Господь, наполненная Твоим вдохновением, Твоим Светом. Ибо, Господь, мы пребываем пред ликом Твоим, в Твоей благословенной форме, которой Ты создал Мир, в двух свойствах "Мужчиной и Женщиной"<sup id="cite_ref-2"><a href="#cite_note-2">[2]</a></sup>. Благодарим Тебя, Господь, за то, что мы осознаем это Твое взаимодействие в "Конечном Исправлении". И, Господь, благодарим Тебя за то, что Ты удостоил нас всех сил этого мира, которые помогают нам. Всех сил, которые являются, Господь, служителями Твоими в Свете Мудрости и Любви, и в Духе Жизни, удостоил этих сил, которые помогают нам, производить все те действия, и быть, Господь, в Твоем намерении, в отношении раскрытия Твоего Света творению, в Келим мира, нашим товарищам и подругам. Всем тем людям, которых мы знаем, и которых не знаем, Господь, и которые "дальние", и которые "ближние". Но которых касается Твой великий глагол, наполненный Твоим Светом Любви. Который возбуждает и пробуждает. И будоражит, Господь, и волнует сердце человека, Господь, ибо в каждое Твое творение, в каждую частичку Сердца Ты, Господь, вложил Свою Искру. Искру Жизни, искру, Господь, веры, искру любви, искру, Господь, которая стремится, наполняемая Тобой желанием быть в единстве, Господь, к единству, как одно Твое творение, которое, Господь, творит "по Твоему Образу и подобию". И совершенно, Господь, в своем единстве. И Сила, Господь, которая способна проявиться - Твоя Сила, Твоя Жизнь и Твоя Любовь, все то, чем Ты наполнил Свое творение, ведь Оно находится именно в Едином Человеке с Одним Сердцем. В Едином (которым не называется мужчина или женщина в отдельности) Адаме. Даруй это осознание нашим товарищам и подругам, дабы направлялись они, Господь, Твоей благословенной Любовью к Твоему творению, в Круги Жизни, Господь, которые являются, и будут являться, Господь, тем (местом), где будет происходить вот это великое (соединение), великий зивуг, позволяющий, Господь, (человеку) овладевать "средней линией" - линией Света, Жизни, и Веры во Имя и во Славу Твою.</p>
+<p>2. Амен ве Амен, Господь, благодарю Тебя за молитву, благодарю, Господь, за вдохновение, и за слова молитвы, Господь, которые Ты проводишь через наше единое Сердце. И его молитва звучит, Господь, наполненная Твоим вдохновением, Твоим Светом. Ибо, Господь, мы пребываем пред ликом Твоим, в Твоей благословенной форме, которой Ты создал Мир, в двух свойствах "Мужчиной и Женщиной"<sup id="cite_ref-2"><a href="#cite_note-2">[2]</a></sup>. Благодарим Тебя, Господь, за то, что мы осознаем это Твое взаимодействие в "Конечном Исправлении". И, Господь, благодарим Тебя за то, что Ты удостоил нас всех сил этого мира, которые помогают нам. Всех сил, которые являются, Господь, служителями Твоими в Свете Мудрости и Любви, и в Духе Жизни, удостоил этих сил, которые помогают нам, производить все те действия, и быть, Господь, в Твоем намерении, в отношении раскрытия Твоего Света творению, в Келим мира, нашим товарищам и подругам. Всем тем людям, которых мы знаем, и которых не знаем, Господь, и которые "дальние", и которые "ближние". Но которых касается Твой великий глагол, наполненный Твоим Светом Любви. Который возбуждает и пробуждает. И будоражит, Господь, и волнует сердце человека, Господь, ибо в каждое Твое творение, в каждую частичку Сердца Ты, Господь, вложил Свою Искру. Искру Жизни, искру, Господь, веры, искру любви, искру, Господь, которая стремится, наполняемая Тобой желанием быть в единстве, Господь, к единству, как одно Твое творение, которое, Господь, творит "по Твоему Образу и подобию". И совершенно, Господь, в своем единстве. И Сила, Господь, которая способна проявиться - Твоя Сила, Твоя Жизнь и Твоя Любовь, все то, чем Ты наполнил Свое творение, ведь Оно находится именно в Едином Человеке с Одним Сердцем. В Едином (которым не называется мужчина или женщина в отдельности) Адаме. Даруй это осознание нашим товарищам и подругам, дабы направлялись они, Господь, Твоей благословенной Любовью к Твоему творению, в Круги Жизни, Господь, которые являются, и будут являться, Господь, тем (местом), где будет происходить вот это великое (соединение), великий зивуг, позволяющий, Господь, (человеку) овладевать "средней линией" - линией Света, Жизни, и Веры во Имя и во Славу Твою.</p>
 
 <p>Благодарю Тебя, Господь, благослови, предстоящий вечер, моих товарищей, моих подруг, всех тех, Господь, кто сегодня будет читать и размышлять, и поднимать, Господь, желания в намерениях своих, Господь, в молитвах, которые, Господь, идут пока в скрытии, но тот, кто стремится (к Тебе), Господь, он направляет свое Сердце, а Ты видишь сердце каждого, Господь, стремящегося к Тебе. Да будем мы пред Тобой, Господь, едины, да будем мы, Господь, в служении Тебе, верном, чистом, Господь, в любви, и желании насладить Тебя, дабы наслаждалось Твое Творение. Благодарю Тебя, Господь, Амен.</p>
 
-<p>3</p>
+<p>3. Благодарю Тебя, Господь, за молитву, которую Ты даруешь Твоему рабу, и его возлюбленной сестре, Господь. И прошу Тебя о том, чтобы Ты, Господь, помогал всем стремящимся к Тебе, и всем, выполняющим Твою Волю, и стремящимся выполнять ее открыто и по собственному желанию, предваряя своим намерением, Господь, Твое Намерение. Молясь Тебе, Господь, в соответствии с (каббалистической) методикой, Господь, которую Ты, благословением Своим, даруешь людям, которые стремятся раскрыть и насладить Тебя, чтобы они могли придти к этому - чтобы они могли достичь Твоей благословенной Цели. Даруй им возможность, и помощь, чтобы они могли придти к этой ступени, к пониманию важности этой ступени - к тому, чтобы молиться, Господь, Тебе, Господь, и, благодаря этому, удостаиваться именно связи с Тобой, связи, которая происходит непосредственно и явно. Которая происходит через совместную молитву Мужчины и Женщины в Круге Жизни. Помогай, Господь, желанием молиться "не ради себя", и словами молитвы, и, Господь, Своим добрым ведением, бесконечно мудрым, и непостижимым, Господь, ведением, в результате которого человек достигает безупречности собственной веры в себя, молящегося Тебе, Господь, и (этим) подчиняющего Тебе, Господь, свою волю, свою судьбу, и свою Жизнь, Господь. Милостью Твоей благословенной да случиться по Желанию Святому Твоему, вовеки и воистину. Амен ве Амен.</p>
 
-<p>Благодарю Тебя, Господь, за молитву, которую Ты даруешь Твоему рабу, и его возлюбленной сестре, Господь. И прошу Тебя о том, чтобы Ты, Господь, помогал всем стремящимся к Тебе, и всем, выполняющим Твою Волю, и стремящимся выполнять ее открыто и по собственному желанию, предваряя своим намерением, Господь, Твое Намерение. Молясь Тебе, Господь, в соответствии с (каббалистической) методикой, Господь, которую Ты, благословением Своим, даруешь людям, которые стремятся раскрыть и насладить Тебя, чтобы они могли придти к этому - чтобы они могли достичь Твоей благословенной Цели. Даруй им возможность, и помощь, чтобы они могли придти к этой ступени, к пониманию важности этой ступени - к тому, чтобы молиться, Господь, Тебе, Господь, и, благодаря этому, удостаиваться именно связи с Тобой, связи, которая происходит непосредственно и явно. Которая происходит через совместную молитву Мужчины и Женщины в Круге Жизни. Помогай, Господь, желанием молиться "не ради себя", и словами молитвы, и, Господь, Своим добрым ведением, бесконечно мудрым, и непостижимым, Господь, ведением, в результате которого человек достигает безупречности собственной веры в себя, молящегося Тебе, Господь, и (этим) подчиняющего Тебе, Господь, свою волю, свою судьбу, и свою Жизнь, Господь. Милостью Твоей благословенной да случиться по Желанию Святому Твоему, вовеки и воистину. Амен ве Амен.</p>
-
-<p>4</p>
-
-<p>Амен ве Амен, Господь. Благодарю Тебя, Господи, за то, что Ты даровал нам молитву за духовное общество, за наших товарищей и подруг, за Твое Творение. Благодарю, Господи, искренне благодарю, и прошу, Господь, благословения всем тем словам, которые Ты высказал за Твое творение, дабы оно, Господь, легло в сердца Твоего творения, в Келим мира, Господь. И, Господь, соделало то великое действие, пробуждение, во Имя и во Славу Твою. Благодарю Тебя, Господь, Амен.</p>
+<p>4. Амен ве Амен, Господь. Благодарю Тебя, Господи, за то, что Ты даровал нам молитву за духовное общество, за наших товарищей и подруг, за Твое Творение. Благодарю, Господи, искренне благодарю, и прошу, Господь, благословения всем тем словам, которые Ты высказал за Твое творение, дабы оно, Господь, легло в сердца Твоего творения, в Келим мира, Господь. И, Господь, соделало то великое действие, пробуждение, во Имя и во Славу Твою. Благодарю Тебя, Господь, Амен.</p>
 
 <p>Амен.</p>
 
 <h2 id="notes">Примечания <a class="back-to-toc" href="#article-title" title="К началу статьи">↑</a></h2>
 <ol class="notes">
 <li id="cite_note-1" value="1">См. также: <a class="internal" href="11H.html">Катнут свойства Образ Всесильного</a>".</li>
-<li id="cite_note-2" value="2"><a class="backref" href="#cite_ref-2" title="Вернуться к месту в тексте">↑</a> См. Также: Заповедь девятая, Том 1, Книга Зоар. См. также:</li>
+<li id="cite_note-2" value="2"><a class="backref" href="#cite_ref-2" title="Вернуться к месту в тексте">↑</a> См. Также: <a class="zohar" href="https://imyavel.github.io/zohar-sulam/akdama/029.html">Книга Зоар, Предисловие, Девятая заповедь</a>. См. также:</li>
 </ol>
 </article>
 
@@ -655,12 +680,39 @@ body.legacy-active .viewbar{position:fixed;top:0;right:0;z-index:60;margin:0;
       a.addEventListener('blur',  scheduleHide);
     });
   }
+  // [spl]: содержимое лежит base64(UTF-8) в data-spl (не индексируется поисковиками);
+  // по клику / Enter / Space раскодируем, вставляем вместо заглушки и снимаем обложку.
+  function splDecode(b){
+    try {
+      var bin = atob(b), u = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+      return new TextDecoder('utf-8').decode(u);
+    } catch(e){ return null; }
+  }
+  // Обложка-картинка спойлера: в исходном размере, если помещается; иначе — целиком уменьшенная.
+  function splFitCover(sp){
+    var im = sp._splImg; if (!im || sp.classList.contains('revealed')) return;
+    var r = sp.getBoundingClientRect();
+    sp.style.setProperty('--spl-size', im.naturalWidth <= r.width && im.naturalHeight <= r.height ? 'auto' : 'contain');
+  }
+  window.addEventListener('resize', function(){ document.querySelectorAll('.spoiler').forEach(splFitCover); });
   function bindSpoilers(){
     document.querySelectorAll('.spoiler').forEach(function(sp){
       if (sp.dataset.splBound) return; sp.dataset.splBound = '1';
-      function reveal(){ sp.classList.add('revealed'); }
+      var cm = /--spl-cover:\s*url\((['"]?)([^'")]+)\1\)/.exec(sp.getAttribute('style') || '');
+      if (cm) { var im = new Image(); im.onload = function(){ sp._splImg = im; splFitCover(sp); }; im.src = cm[2]; }
+      function reveal(){
+        if (sp.classList.contains('revealed')) return;
+        var enc = sp.getAttribute('data-spl'), box = sp.querySelector('.spoiler-content');
+        if (enc !== null && box) { var h = splDecode(enc); if (h !== null) box.innerHTML = h; }
+        sp.removeAttribute('data-spl');
+        sp.classList.add('revealed');
+        sp.removeAttribute('role'); sp.removeAttribute('tabindex'); sp.removeAttribute('aria-label');
+        bindFootnotes();   // сноски внутри открытого спойлера
+      }
       sp.addEventListener('click', reveal);
       sp.addEventListener('keydown', function(e){
+        if (e.target !== sp || sp.classList.contains('revealed')) return;   // Enter по ссылке внутри — не глушим
         if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); reveal(); }
       });
     });
@@ -743,6 +795,17 @@ body.legacy-active .viewbar{position:fixed;top:0;right:0;z-index:60;margin:0;
     sh.appendChild(legacyTpl.content.cloneNode(true));
     document.body.appendChild(legacyHost);
     runLegacyScripts(sh);                                          // оживить плеер/сноски
+    // Якорные ссылки (#оглавление, #сноски-туда-обратно, #top) внутри Shadow DOM нативно
+    // НЕ прокручивают: фрагмент резолвится в light-DOM, а цель — в шадоу. Перехватываем и
+    // скроллим вручную по sh.getElementById (пустой/несуществующий якорь, напр. #top → вверх).
+    sh.addEventListener('click', function(e){
+      var a = e.target && e.target.closest && e.target.closest('a[href^="#"]');
+      if (!a) return;
+      e.preventDefault();
+      var t = sh.getElementById(a.getAttribute('href').slice(1));
+      if (t) t.scrollIntoView();                                   // нативный мгновенный «прыжок», как в оригинале
+      else window.scrollTo(0, 0);                                  // #top / пустой якорь
+    });
     var vb = document.querySelector('.viewbar');                   // виджет вида — наружу .wrap,
     if (vb){ legacyVbHome = vb.parentNode; document.body.appendChild(vb); } // чтобы пережил display:none
     var yo = sh.querySelector('.ya-old');                          // фон старого body → на страницу
@@ -776,21 +839,17 @@ body.legacy-active .viewbar{position:fixed;top:0;right:0;z-index:60;margin:0;
     alignPoemsSoon();
   });
 
-  // Ф8′ ре-резолвинг вида. Настройки Admin (global design/width + правила по
-  // разделам/типам, с приоритетом per-article frontmatter) распространяются на
-  // ВСЕХ через ОДИН resolveDisplay (зеркало render.js). Залогинен → личные правила
-  // из worker KV (/api/settings); аноним → глобальный display.json (тот же файл,
-  // что коммитит Admin) → правки Admin доходят до анонимов В РАНТАЙМЕ, не только
-  // редирект «new/old». Запечённая build_views тема — лишь стартовый/no-JS дефолт:
-  // если совпадает с резолвом (обычный случай), apply() ничего не трогает (нет мигания).
+  // Ре-резолвинг вида. Вид сайта ОБЩИЙ для всех (per-user отменён): дизайн/ширина
+  // + правила по разделам/типам берём из глобального config/display.json (приоритет
+  // per-article frontmatter). Один resolveDisplay (зеркало render.js) для всех —
+  // правки админа доходят до читателей в рантайме. Запечённая build_views тема —
+  // стартовый/no-JS дефолт: совпал с резолвом (обычный случай) → apply() молчит (нет мигания).
   (function(){
     var body = document.body;
     var section = body.getAttribute('data-art-section') || '';
     var type    = body.getAttribute('data-art-type') || '';
     var fmTheme = body.getAttribute('data-fm-theme') || '';
     var fmWidth = body.getAttribute('data-fm-width') || '';
-    var worker  = (body.getAttribute('data-worker') || '').replace(/\/+$/, '');
-    var sess; try { sess = JSON.parse(localStorage.getItem('ya_session')||'null'); } catch(e){}
     function resolve(cfg){
       var g=(cfg&&cfg.global)||{}, rules=(cfg&&cfg.rules)||[], rd='', rw='';
       for (var i=0;i<rules.length;i++){ var m=rules[i]&&rules[i].match; if(!m) continue;
@@ -799,21 +858,49 @@ body.legacy-active .viewbar{position:fixed;top:0;right:0;z-index:60;margin:0;
       return { design:(fmTheme||rd||g.design||'A_editorial'),
                width:(fmWidth||rw||g.width||'wide') };
     }
+    // Резолвер мог дать дизайн, которого нет в селекте — типичный случай: design==="old",
+    // но у статьи нет архивного html, и опция «old» удалена выше. Тогда sel.value="old" стал бы
+    // "" → change-хендлер выставил бы href="../themes/.css" (404, статья без темы). Фолбэк:
+    // swiss, иначе первая доступная опция.
+    function pickDesign(want){
+      if (!sel || sel.querySelector('option[value="'+want+'"]')) return want;
+      if (sel.querySelector('option[value="swiss"]')) return 'swiss';
+      var first = sel.querySelector('option');
+      return first ? first.value : want;
+    }
     function apply(d){
-      if (sel && sel.value!==d.design){ sel.value=d.design; sel.dispatchEvent(new Event('change')); }
+      var want = pickDesign(d.design);
+      if (sel && sel.value!==want){ sel.value=want; sel.dispatchEvent(new Event('change')); }
       var w = /narrow|820/.test(d.width)?'narrow':'wide';
       if (wsel && wsel.value!==w){ wsel.value=w; wsel.dispatchEvent(new Event('change')); }
     }
-    // залогинен с воркером → личный KV; иначе (аноним) → общий display.json.
-    var src = (sess && sess.token && worker)
-      ? fetch(worker+'/api/settings',{headers:{Authorization:'Bearer '+sess.token}})
-      : fetch('../config/display.json',{cache:'no-cache'});
-    src.then(function(r){ return r.ok?r.json():null; })
+    // общий вид для всех → один источник config/display.json (его коммитит админка).
+    fetch('../config/display.json',{cache:'no-cache'})
+       .then(function(r){ return r.ok?r.json():null; })
        .then(function(cfg){ if(cfg) apply(resolve(cfg)); })
        .catch(function(){});
   })();
+
+  // Авто-скрытие закреплённой панели: вниз — прячем (уезжает вверх), вверх или у
+  // самого верха — показываем. Пороги ±4px гасят дрожание. requestAnimationFrame —
+  // не дёргаем layout на каждый scroll-эвент.
+  (function(){
+    var hdr = document.querySelector('header.breadcrumbs');
+    if (!hdr) return;
+    var lastY = window.pageYOffset || 0, ticking = false;
+    function upd(){
+      var y = window.pageYOffset || 0;
+      if (y <= 4) hdr.classList.remove('tn-tuck');               // у верха — всегда видна
+      else if (y > lastY + 4) hdr.classList.add('tn-tuck');      // вниз — прячем
+      else if (y < lastY - 4) hdr.classList.remove('tn-tuck');   // вверх — возвращаем
+      lastY = y; ticking = false;
+    }
+    window.addEventListener('scroll', function(){
+      if (!ticking){ ticking = true; requestAnimationFrame(upd); }
+    }, { passive: true });
+  })();
 })();
 </script>
-<script src="../ya-edit.js" defer></script>
+<script src="../ya-edit.js?v=20261127-04" defer></script>
 </body>
 </html>
