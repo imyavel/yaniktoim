@@ -15,7 +15,7 @@ const enc = R.encodeSpoilers(zml);
 ok(enc.startsWith(fm), "frontmatter не тронут");
 ok(!/он достиг|тайна|секрет/.test(enc.slice(fm.length)), "в теле нет открытого текста спойлеров");
 ok(/\[spl="03H_7\.gif"\]~b64:/.test(enc), "обложка сохранена, текст закодирован");
-ok(enc.includes("[spl]не\nспойлер[/spl]"), "многострочный [spl] не кодируется");
+ok(/Перенос \[spl\]~b64:[A-Za-z0-9+/=]+\[\/spl\]\n/.test(enc), "многострочный [spl] кодируется в одну строку");
 ok(R.decodeSpoilers(enc) === zml, "decode(encode(x)) === x");
 ok(R.encodeSpoilers(enc) === enc, "повторное кодирование идемпотентно");
 
@@ -40,5 +40,33 @@ const m = /data-spl="([^"]+)"/.exec(hEnc);
 const dec = m && new TextDecoder().decode(Uint8Array.from(atob(m[1]), (c) => c.charCodeAt(0)));
 ok(dec && dec.includes("<em>вершины</em>") && dec.includes("cite_note-1"), "data-spl = готовый HTML (курсив, сноска)");
 ok(!/id="[^"]*секрет/.test(hEnc), "текст спойлера не утёк в id заголовка");
+
+// Стихи: спойлер на несколько строк [poem], в т.ч. через пустую строку между строфами.
+const splB64 = (h) => [...h.matchAll(/data-spl="([^"]+)"/g)].map((x) =>
+  new TextDecoder().decode(Uint8Array.from(atob(x[1]), (c) => c.charCodeAt(0))));
+const poems = {
+  "строки в [poem]": "[poem]\nПервая строка\nВторая [spl]тайна раз\nтайна два[/spl] хвост\nПоследняя\n[/poem]\n",
+  "тег на своей строке": "[poem]\nПервая строка\n[spl]\nтайна раз\nтайна два\n[/spl]\nПоследняя\n[/poem]\n",
+  "через пустую строку": "[poem]\nПервая строка\n[spl]тайна раз\nтайна два\n\nтайна три[/spl]\nПоследняя\n[/poem]\n",
+};
+for (const [name, pb] of Object.entries(poems)) {
+  const pz = fm + pb;
+  const pe = R.encodeSpoilers(pz);
+  ok(!/тайна/.test(pe.slice(fm.length)) && R.decodeSpoilers(pe) === pz, `${name}: кодируется, decode(encode(x)) === x`);
+  const hp = R.renderArticleHtml(ctx(pz));
+  ok(hp === R.renderArticleHtml(ctx(pe)), `${name}: HTML из открытого и закодированного совпадает`);
+  const art = hp.slice(hp.indexOf("<article"), hp.indexOf("</article>"));
+  const spans = art.match(/class="spoiler"/g) || [];
+  const [d0] = splB64(art);
+  const ph = /<span class="spoiler-content">([\s\S]*?)<\/span><\/span>/.exec(art);
+  ok(spans.length === 1 && !/\[\/?spl/i.test(art) && !/тайна/.test(art) && !art.includes(""),
+    `${name}: один .spoiler, сырого тега и открытого текста нет`);
+  ok(d0 && /тайна раз<br>тайна два/.test(d0) && !/^<br>|<br>$/.test(d0), `${name}: в data-spl строки через <br>`);
+  ok(ph && /<br>/.test(ph[1]) && !/[^  <br>]/.test(ph[1]), `${name}: заглушка с <br>, без текста`);
+  ok(/Первая строка/.test(art) && /Последняя/.test(art), `${name}: соседние строки на месте`);
+}
+// Спойлер, пересекающий маркер блока, не склеивается и не кодируется.
+const cross = fm + "[poem]\nа [spl]б\n[/poem]\nв[/spl]\n";
+ok(R.encodeSpoilers(cross) === cross, "через маркер блока — не кодируется");
 console.log(fails ? `\n${fails} FAIL` : "\nALL OK");
 process.exit(fails ? 1 : 0);

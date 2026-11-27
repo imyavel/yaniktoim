@@ -503,10 +503,15 @@ export function mountZmlEditor(opts) {
     let splMode = { mode: "add" };
     let splSel = { start: 0, end: 0 };
     splAddBtn.addEventListener("click", function () {
-      const s = ta.selectionStart, e = ta.selectionEnd;
-      if (ta.value.slice(s, e).indexOf("\n") >= 0) {
-        noticeModal("Спойлер — в пределах одной строки: выделите текст без переноса.");
-        return;
+      const v = ta.value;
+      let s = ta.selectionStart, e = ta.selectionEnd;
+      if (!findSpoilerAt(v, s, e)) {
+        // переносы по краям выделения (тройной клик, выделение строк мышью) — не в спойлер
+        while (e > s && v[e - 1] === "\n") e--;
+        while (s < e && v[s] === "\n") s++;
+        if (s < e && !v.slice(s, e).trim()) { noticeModal("Выделены только пробелы и пустые строки — выделите текст спойлера."); return; }
+        const why = splWrapProblem(v, s, e);
+        if (why) { noticeModal(why); return; }
       }
       splSel = { start: s, end: e };     // выбор файла уводит фокус — запоминаем выделение
       splMode = { mode: "add" }; splFile.click();
@@ -1215,37 +1220,61 @@ function setImgSrc(text, oldName, newName) {
 // ── обложки спойлеров [spl="имя"]…[/spl] (чистые функции; зеркало SPL_* в render.js) ─
 // Учитываются только голые имена файлов docs/img/ (URL и пути с «/» — внешние, не наши).
 var SPL_COVER_NAME_RX = /^[A-Za-z0-9_-]{1,64}\.(?:jpe?g|png|gif|webp)$/i;
+// [spl], [spl="x"], [spl=x], любой регистр; текст — через переносы строк (стихи), как в render.js
+var SPL_OPEN_SRC = '\\[spl(?:=(?:"([^"\\n]*)"|([^\\s\\]"]+)))?\\]';
+var SPL_BLOCK_LINE_RX = /^[ \t]*\[(?!\/?spl\b)[^\]\n]*\][ \t]*$/i;   // строка из одного тега-маркера блока
+var SPL_MAX_LINES = 80;
+function splSpanOk(inner) {
+  const lines = String(inner).split("\n");
+  return lines.length <= SPL_MAX_LINES &&
+    !lines.some(function (l) { return SPL_BLOCK_LINE_RX.test(l); });
+}
 function scanSplCovers(text) {
   const out = [];
-  String(text).replace(/\[spl="([^"\n]*)"\]/g, function (m, c) {
-    c = c.trim();
+  String(text).replace(new RegExp(SPL_OPEN_SRC, "gi"), function (m, cq, cb) {
+    const c = (cq !== undefined ? cq : cb || "").trim();
     if (SPL_COVER_NAME_RX.test(c) && out.indexOf(c) < 0) out.push(c);
     return m;
   });
   return out;
 }
-// Сменить обложку у всех [spl="old"] → [spl="new"]; newName "" → [spl] (обложка по умолчанию).
+// Сменить обложку у всех [spl="old"]/[spl=old] → [spl="new"]; newName "" → [spl] (обложка по умолчанию).
 function setSplCover(text, oldName, newName) {
-  const rx = new RegExp('\\[spl="\\s*' + escapeReLite(oldName) + '\\s*"\\]', "g");
+  const n = escapeReLite(oldName);
+  const rx = new RegExp('\\[spl=(?:"\\s*' + n + '\\s*"|' + n + ')\\]', "gi");
   return String(text).replace(rx, newName ? '[spl="' + newName + '"]' : "[spl]");
 }
-// Курсор/выделение внутри [spl…]…[/spl] той же строки → дать ему обложку name; иначе обернуть
+// Спойлер [spl…]…[/spl], внутри которого лежит выделение [s, e] (в т.ч. многострочный) → {a, b, open} | null.
+function findSpoilerAt(text, s, e) {
+  const rx = new RegExp(SPL_OPEN_SRC + "([\\s\\S]*?)\\[\\/spl\\]", "gi");
+  let m;
+  while ((m = rx.exec(text)) !== null) {
+    const a = m.index, b = a + m[0].length;
+    if (a > e) break;
+    if (s >= a && e <= b && splSpanOk(m[3])) return { a: a, b: b, open: m[0].length - m[3].length - "[/spl]".length };
+  }
+  return null;
+}
+// Можно ли обернуть [s, e) в спойлер: не задевает строку-маркер блока ([poem], [/epi]…), ≤ SPL_MAX_LINES строк.
+// → "" (можно) | текст отказа.
+function splWrapProblem(text, s, e) {
+  const ls = text.lastIndexOf("\n", s - 1) + 1;
+  let le = text.indexOf("\n", e); if (le < 0) le = text.length;
+  const lines = text.slice(ls, le).split("\n");
+  if (lines.some(function (l) { return SPL_BLOCK_LINE_RX.test(l); }))
+    return "Спойлер не может захватывать строку-тег блока ([poem], [/poem], [epi]…): выделите строки внутри блока.";
+  if (lines.length > SPL_MAX_LINES) return "Спойлер — не больше " + SPL_MAX_LINES + " строк.";
+  return "";
+}
+// Курсор/выделение внутри [spl…]…[/spl] → дать ему обложку name; иначе обернуть
 // выделение (пусто → «скрытый текст») в [spl="name"]…[/spl]. → {text, selStart, selEnd, wrapped}.
 function insertSpoiler(text, s, e, name) {
   const open = '[spl="' + name + '"]';
-  const ls = text.lastIndexOf("\n", s - 1) + 1;
-  let le = text.indexOf("\n", s); if (le < 0) le = text.length;
-  const rx = /\[spl(?:="[^"\n]*")?\][^\n]*?\[\/spl\]/g;
-  const line = text.slice(ls, le);
-  let m;
-  while ((m = rx.exec(line)) !== null) {
-    const a = ls + m.index, b = a + m[0].length;
-    if (s >= a && e <= b) {
-      const oldOpen = /^\[spl(?:="[^"\n]*")?\]/.exec(m[0])[0];
-      const inner0 = a + open.length;
-      return { text: text.slice(0, a) + open + text.slice(a + oldOpen.length), wrapped: true,
-        selStart: inner0, selEnd: inner0 + (m[0].length - oldOpen.length - "[/spl]".length) };
-    }
+  const hit = findSpoilerAt(text, s, e);
+  if (hit) {
+    const inner0 = hit.a + open.length;
+    return { text: text.slice(0, hit.a) + open + text.slice(hit.a + hit.open), wrapped: true,
+      selStart: inner0, selEnd: inner0 + (hit.b - hit.a - hit.open - "[/spl]".length) };
   }
   const sel = text.slice(s, e);
   const inner = sel || "скрытый текст";
