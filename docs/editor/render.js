@@ -539,19 +539,84 @@ function resolveItalic(s) {
 }
 
 // [spl]…[/spl] — inline spoiler (Telegram-style): content hidden under a cover
-// (CSS ::before; default animated shimmer, or a gif via [spl="cover.gif"]…),
+// (CSS ::before; default animated shimmer, or a picture via [spl="cover.gif"]…),
 // revealed on click (JS in the page template). Resolved LAST so the inner text
 // already went through every inline pass (footnotes/links/italic/caps); works
 // inside [sub] headings and any block since it's a plain inline span.
+//
+// Скрытый текст НЕ попадает в индекс поисковиков (ZML3 §3, [spl]):
+//   • в HTML готовое содержимое лежит base64(UTF-8) в data-spl, видимая часть —
+//     заглушка из EN SPACE той же длины (обложка сохраняет размер); JS шаблона
+//     раскодирует и вставит HTML по клику (бот не кликает → текста в DOM нет);
+//   • в .zml текст хранится так же закодированным: [spl]~b64:…[/spl]. Редакторы
+//     раскрывают его при открытии (decodeSpoilers) и кодируют при сохранении
+//     (encodeSpoilers); build_views.mjs кодирует открытые [spl] при сборке.
+// Обложка: голое имя файла (cover.gif) → ../img/cover.gif (как у [img]); путь/URL — как есть.
+export const SPL_ENC_PREFIX = "~b64:";
+const SPL_TAG_RX = /\[spl(?:="[^"\n]*")?\][^\n]*?\[\/spl\]/g;
+const SPL_PLAIN_RX = /\[spl((?:="[^"\n]*")?)\]([^\n]*?)\[\/spl\]/g;
+const SPL_ENC_RX = /\[spl((?:="[^"\n]*")?)\]~b64:([A-Za-z0-9+/=]*)\[\/spl\]/g;
+const SPL_IMG_NAME_RX = /^[A-Za-z0-9_-]{1,64}\.(?:jpe?g|png|gif|webp)$/i;
+
+function b64EncodeUtf8(s) {
+  const bytes = new TextEncoder().encode(s);
+  let bin = "";
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+function b64DecodeUtf8(b) {
+  const bin = atob(b);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+}
+// Тело без frontmatter: [spl]~b64:…[/spl] → [spl]текст[/spl] (битый код оставляем как есть).
+function decodeSplText(s) {
+  return String(s).replace(SPL_ENC_RX, (m, cover, b64) => {
+    try { return `[spl${cover}]${b64DecodeUtf8(b64)}[/spl]`; } catch (e) { return m; }
+  });
+}
+function encodeSplText(s) {
+  return String(s).replace(SPL_PLAIN_RX, (m, cover, inner) =>
+    (!inner || inner.startsWith(SPL_ENC_PREFIX)) ? m : `[spl${cover}]${SPL_ENC_PREFIX}${b64EncodeUtf8(inner)}[/spl]`);
+}
+// Полный ZML: frontmatter (---…---) не трогаем, [spl] допустим только в теле.
+function splitFmRaw(zml) {
+  const m = /^---\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/.exec(zml);
+  return m ? [m[0], zml.slice(m[0].length)] : ["", zml];
+}
+export function decodeSpoilers(zml) {
+  const [fm, body] = splitFmRaw(String(zml || ""));
+  return fm + decodeSplText(body);
+}
+export function encodeSpoilers(zml) {
+  const [fm, body] = splitFmRaw(String(zml || ""));
+  return fm + encodeSplText(body);
+}
+function splCoverUrl(cover) {
+  const c = cover.trim();
+  const url = SPL_IMG_NAME_RX.test(c) ? `../img/${c}` : c;
+  return url.replace(/['"\\()\s]/g, (ch) => "%" + ch.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0"));
+}
+// Заглушка той же «длины»: каждый видимый символ → EN SPACE (≈ ширина буквы, допускает
+// перенос строки), пробелы — пробелами. Не текст → индексировать нечего.
+function splPlaceholder(innerHtml) {
+  return innerHtml
+    .replace(/<[^>]*>/g, "")
+    .replace(/&(?:#\d+|#x[0-9a-f]+|[a-z]+);/gi, "x")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/[^ ]/g, "\u2002");
+}
 function resolveSpoiler(s) {
   return s.replace(
     /\[spl(?:="([^"]*)")?\]([\s\S]*?)\[\/spl\]/g,
     (_, cover, inner) => {
-      const style = cover ? ` style="--spl-cover:url('${cover}')"` : "";
+      const style = cover ? ` style="--spl-cover:url('${splCoverUrl(cover)}')"` : "";
       return (
         `<span class="spoiler" tabindex="0" role="button" ` +
-        `aria-label="Спойлер — нажмите, чтобы открыть"${style}>` +
-        `<span class="spoiler-content">${inner}</span></span>`
+        `aria-label="Спойлер — нажмите, чтобы открыть"${style} data-spl="${b64EncodeUtf8(inner)}">` +
+        `<span class="spoiler-content">${splPlaceholder(inner)}</span></span>`
       );
     },
   );
@@ -778,7 +843,8 @@ function renderHeading(b, ctx) {
   const level = b.level === 3 ? 3 : 2;
   const tag = `h${level}`;
   const text = resolveInline(b.text, ctx.inline);
-  const slug = b.slug || makeSlug(b.text);
+  // текст спойлера не должен утечь в id якоря → вырезаем [spl]…[/spl] до slug
+  const slug = b.slug || makeSlug(b.text.replace(SPL_TAG_RX, " "));
   const tocLabel = tocInline(b.text, ctx);
   ctx.toc.push({ slug, label: tocLabel, level });
   return (
@@ -1675,7 +1741,10 @@ export function renderArticleParts(ctx) {
   const section = rec.section || "";
   const sectionHuman = SECTION_HUMAN[section] || section;
 
-  const [fm, body] = parseFrontmatter(zml);
+  const [fm, bodyRaw] = parseFrontmatter(zml);
+  // [spl] в .zml хранится закодированным (~b64:…) — раскрываем ДО разбора блоков, чтобы
+  // закодированный и открытый исходник давали байт-в-байт одинаковый HTML.
+  const body = decodeSplText(bodyRaw);
   const [blocks, footnotes] = parseBody(body);
 
   const fnIdMap = {};

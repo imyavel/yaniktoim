@@ -21,7 +21,7 @@
   // ниже остаётся document-relative (верно резолвится от страницы в docs/songs/).
   var SELF = document.currentScript || document.querySelector('script[src*="ya-songs.js"]');
   var SELF_SRC = SELF ? SELF.src : new URL("ya-songs.js", document.baseURI).href;
-  var ASSET_VER = "20260704-01";   // бастит кэш динамических модулей (ze-core/render) при правках
+  var ASSET_VER = "20261127-01";   // бастит кэш динамических модулей (ze-core/render) при правках
   var modUrl = function (p) {
     return new URL(p + (p.indexOf("?") < 0 ? "?v=" + ASSET_VER : ""), SELF_SRC).href;
   };
@@ -70,6 +70,9 @@
       manifest.forEach(function (r) { byArt[r.art] = r; });
       deps = {
         renderSongs: a[0].renderSongsHtml, manifest: manifest, byArt: byArt,
+        // [spl]: в .zml текст спойлера закодирован — в редакторе открытым, при сохранении обратно
+        decodeSpl: a[0].decodeSpoilers || function (z) { return z; },
+        encodeSpl: a[0].encodeSpoilers || function (z) { return z; },
         zoharIndex: a[2], properNouns: a[3], template: a[4], siteConfig: a[5], displayConfig: a[6]
       };
       return deps;
@@ -111,7 +114,7 @@
             .then(function (zml) {
               mod.mountZmlEditor({
                 label: "Правка ZML · Песнь Ступеней",
-                initialZml: ensureViewZml(zml),
+                initialZml: deps.decodeSpl(ensureViewZml(zml)),
                 renderView: renderView,
                 save: saveSongs,
                 savedPrimaryLabel: "На страницу",
@@ -151,7 +154,7 @@
     return fetch(WORKER + "/api/save", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: "Bearer " + sess.token },
-      body: JSON.stringify({ page: "songs", zml: zml, html: html, branch: "main" })
+      body: JSON.stringify({ page: "songs", zml: deps.encodeSpl(zml), html: html, branch: "main" })
     })
       .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
       .then(function (res) {
