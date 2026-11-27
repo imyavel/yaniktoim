@@ -6,7 +6,7 @@
 import { readFileSync, writeFileSync, readdirSync, copyFileSync, mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { renderArticleHtml } from "./render.js";
+import { renderArticleHtml, encodeSpoilers } from "./render.js";
 
 const here = dirname(fileURLToPath(import.meta.url)); // editor/
 const data = join(here, "data");
@@ -57,6 +57,11 @@ const manifestByArt = Object.fromEntries(manifest.map((r) => [r.art, r]));
 const docsRoot = join(root, "..", "docs");
 const displayConfig = JSON.parse(readFileSync(join(docsRoot, "config", "display.json"), "utf8"));
 const siteConfig = JSON.parse(readFileSync(join(data, "site.json"), "utf8"));
+let structByArt = {};
+try {
+  const structure = JSON.parse(readFileSync(join(docsRoot, "config", "structure.json"), "utf8"));
+  structByArt = Object.fromEntries((structure.articles || []).map((a) => [a.art, a]));
+} catch (e) { /* нет structure.json — только manifest */ }
 
 // ── «old» (6-й дизайн): тело архивного старого html → ctx.legacyBody ──────────
 // Вынимаем то, что покажем в Shadow DOM: все <style> из <head> + тело <body>.
@@ -90,8 +95,22 @@ if (!ids.length) {
 
 for (const art of ids) {
   try {
-    const zml = readFileSync(join(docsArt, `${art}.zml`), "utf8");
-    const rec = manifestByArt[art] || { art, section: "other", title: "", url: "" };
+    let zml = readFileSync(join(docsArt, `${art}.zml`), "utf8");
+    // [spl]: открытый текст спойлера в исходнике (ручная правка .zml) → кодируем на месте,
+    // чтобы он не лежал читаемым в docs/art/*.zml и на GitHub (HTML от этого не меняется).
+    const zmlEnc = encodeSpoilers(zml);
+    if (zmlEnc !== zml) {
+      writeFileSync(join(docsArt, `${art}.zml`), zmlEnc);
+      console.log("SPL", art, "→ текст спойлеров в .zml закодирован");
+      zml = zmlEnc;
+    }
+    // Статьи, созданные на сайте (structure.html → structure.json), в manifest.json нет —
+    // раздел/заголовок берём из structure.json (как браузерный редактор берёт data-art-section
+    // со страницы), иначе пересборка молча переносила бы их в «other».
+    const st = structByArt[art];
+    const rec = manifestByArt[art]
+      || (st ? { art, section: st.section || "other", title: st.title || "", url: "" } : null)
+      || { art, section: "other", title: "", url: "" };
     let legacyBody = "";
     try { legacyBody = extractLegacy(readFileSync(join(legacyDir, `${art}.html`), "utf8")); }
     catch (e) { legacyBody = ""; } // нет архива (zml-only статья) → опция «old» скрыта

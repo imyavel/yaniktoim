@@ -4,12 +4,22 @@
 попадает. Сайт остаётся публичной статикой; логин нужен только для правки.
 
 ## Что делает
+- `GET  /api/health` → `{ok:true}`.
 - `POST /api/register` `{nick, password[, invite]}` → создаёт юзера с ролью `pending`.
 - `POST /api/login` `{nick, password}` → `{token, nick, role}` (сессия HMAC, 12 ч).
 - `GET  /api/me` (Bearer) → `{nick, role}` (роль читается свежей из KV).
-- `POST /api/save` (Bearer, роль editor/admin) `{art, section, zml, html}` →
-  один коммит `zml/<art>.zml` + `docs/<section>/<art>.html`, author = ник.
+- `POST /api/save` (Bearer, роль editor/admin) `{art, zml, html[, image][, images]}` →
+  один коммит `docs/art/<art>.zml` + `docs/art/<art>.html` (+ картинки `{name, content(base64)}` →
+  `docs/img/<name>`: обложка, `[img]` и обложки `[spl]`; имя `[A-Za-z0-9_-].(jpg|png|gif|webp)`,
+  до 50 за раз). `{page:"songs", zml, html}` → `docs/songs/index.zml` + `index.html`.
+  Воркер ничего не рендерит и не кодирует: `.zml` (с уже закодированными `[spl]`) и `.html`
+  готовит браузерный редактор тем же `render.js`.
+- `POST /api/commit` (admin) `{files[], message}` → мультифайловый коммит (структура сайта,
+  новая статья; `files[].binary` — картинки).
+- `POST /api/redeploy` (editor/admin) → пустой коммит, перезапуск упавшего деплоя Pages.
+- `GET|PUT /api/settings` → общий вид сайта `docs/config/display.json` (PUT — admin).
 - `GET  /api/admin/users` / `POST /api/admin/promote` `{nick, role}` (роль admin).
+- Каждая мутация тем же коммитом дописывает запись в `docs/config/audit.json` (журнал).
 
 Роли: `pending` (вошёл, писать нельзя) → `editor` (пишет) / `admin` (+управляет).
 

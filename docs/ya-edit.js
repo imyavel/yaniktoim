@@ -17,7 +17,7 @@
   // резолвится от страницы в docs/art/.
   var SELF = document.currentScript || document.querySelector('script[src*="ya-edit.js"]');
   var SELF_SRC = SELF ? SELF.src : new URL("ya-edit.js", document.baseURI).href;
-  var ASSET_VER = "20260704-01";   // бастит кэш динамических модулей (ze-core/render) при правках
+  var ASSET_VER = "20261127-01";   // бастит кэш динамических модулей (ze-core/render) при правках
   var modUrl = function (p) {
     return new URL(p + (p.indexOf("?") < 0 ? "?v=" + ASSET_VER : ""), SELF_SRC).href;
   };
@@ -91,6 +91,10 @@
       manifest.forEach(function (r) { byArt[r.art] = r; });
       deps = {
         render: a[0].renderArticleHtml, manifest: manifest, byArt: byArt,
+        // [spl]: в .zml текст спойлера закодирован — в редакторе показываем открытым,
+        // при сохранении кодируем обратно (старый кэш render.js без кодека → как есть)
+        decodeSpl: a[0].decodeSpoilers || function (z) { return z; },
+        encodeSpl: a[0].encodeSpoilers || function (z) { return z; },
         zoharIndex: a[2], properNouns: a[3], template: a[4], siteConfig: a[5], displayConfig: a[6],
         fawMarkup: a[7].autoMarkupFaw
       };
@@ -168,7 +172,7 @@
             .then(function (zml) {
               mod.mountZmlEditor({
                 label: "Правка ZML · #" + ART,
-                initialZml: ensureViewZml(zml),
+                initialZml: deps.decodeSpl(ensureViewZml(zml)),
                 frontmatter: { mode: "edit" },   // шапка — отдельной плашкой (свёрнута; дата read-only)
                 renderView: renderView,
                 preprocess: function (src) {   // [faw]-разметка + проставить editor:<ник> (контракт «Редакция»)
@@ -313,7 +317,7 @@
 
   function saveToWorker(zml, html, extras) {
     if (!WORKER) return Promise.reject(new Error("не задан адрес Worker (data-worker)"));
-    var payload = { art: ART, zml: zml, html: html, branch: "main" };
+    var payload = { art: ART, zml: deps.encodeSpl(zml), html: html, branch: "main" };
     // Ф8(b): если выбрана новая/заменённая обложка — кладём её бинарь в тот же коммит.
     if (extras && extras.image) payload.image = { name: extras.image.name, content: extras.image.content };
     // Ф8(b2): картинки в тексте ([img]) — массив бинарей в тот же коммит.

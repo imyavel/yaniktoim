@@ -34,7 +34,7 @@
   var artDeps = null;
 
   Promise.all([
-    import("./editor/render.js?v=20260628-05"),
+    import("./editor/render.js?v=20261127-01"),
     fetch("config/structure.json", { cache: "no-cache" }).then(j),   // свежий после авто-reload (не из кэша)
     fetch("editor/data/manifest.json").then(j),
     fetch("editor/data/template_index.tpl").then(t),
@@ -45,6 +45,8 @@
     deps.renderIndexHtml = a[0].renderIndexHtml;
     deps.renderSectionIndexHtml = a[0].renderSectionIndexHtml;
     deps.renderArticle = a[0].renderArticleHtml;
+    // [spl]: текст спойлера в .zml сохраняем закодированным (старый кэш render.js → как есть)
+    deps.encodeSpl = a[0].encodeSpoilers || function (z) { return z; };
     structure = a[1];
     deps.manifestArr = a[2];
     a[2].forEach(function (r) { byArt[r.art] = r; });
@@ -421,7 +423,7 @@
     // forced_views/default_view упразднены; «old»-варианта у новой статьи нет.
     var files = [
       { path: "docs/config/structure.json", content: JSON.stringify(st, null, 2) + "\n" },
-      { path: "docs/art/" + art + ".zml", content: zml },
+      { path: "docs/art/" + art + ".zml", content: deps.encodeSpl(zml) },
       { path: "docs/art/" + art + ".html", content: html },
       { path: "docs/index.html",
         content: deps.renderIndexHtml({ structure: st, manifestByArt: byArt, template: deps.tplIndex, buildDate: bd }) },
@@ -462,7 +464,7 @@
       var today = isoToday(), art;
       try { art = mintArtId(); } catch (e) { status(e.message, true); return; }
       var zml = templateZml(art, today);
-      import("./ze-core.js?v=20260704-01").then(function (mod) {
+      import("./ze-core.js?v=20261127-01").then(function (mod) {
         status("");
         mod.mountZmlEditor({
           label: "Новая статья · #" + art + " → " + secName(slug),

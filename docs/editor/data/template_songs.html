@@ -27,6 +27,18 @@
 .wrap.songs-page{max-width:1340px;}
 @media(min-width:1500px){.wrap.songs-page{max-width:1480px;}}
 .wrap.songs-page.w-narrow{max-width:1080px;}
+/* [spl] spoiler — то же, что в template_view.html (структурно, вне тем). */
+.spoiler{position:relative;display:inline-block;cursor:pointer;border-radius:3px;vertical-align:baseline;}
+.spoiler:not(.revealed) .spoiler-content{visibility:hidden;}
+.spoiler:not(.revealed)::before{content:"";position:absolute;inset:-1px;border-radius:3px;
+  background:var(--spl-cover,repeating-linear-gradient(45deg,#4a4a4a 0 7px,#2f2f2f 7px 14px));
+  background-size:auto;animation:spl-shimmer 1.4s linear infinite;}
+.spoiler.revealed{cursor:auto;}
+.spoiler:focus-visible{outline:2px solid currentColor;outline-offset:2px;}
+/* обложка-картинка [spl="x.gif"] — вписана целиком, без сдвига-блика (gif анимирует себя сам) */
+.spoiler[style*="--spl-cover"]:not(.revealed)::before{background-size:cover;background-position:center;animation:none;}
+@keyframes spl-shimmer{from{background-position:0 0;}to{background-position:20px 0;}}
+@media (prefers-reduced-motion:reduce){.spoiler:not(.revealed)::before{animation:none;}}
 
 /* ── [shir] грид музыкальных плиток (ZML3 §6) — СТРУКТУРНАЯ база, тема-агностик.
    Палитра/типографика/форма карточки — per-theme (.songgrid/.song в *.css). ── */
@@ -189,6 +201,29 @@ header.breadcrumbs .crumbs{flex:1 1 auto;}
     }
   });
 
+  // [spl] (как в template_view.html): base64(UTF-8) из data-spl → HTML по клику / Enter / Space.
+  document.querySelectorAll('.spoiler').forEach(function(sp){
+    function reveal(){
+      if (sp.classList.contains('revealed')) return;
+      var enc = sp.getAttribute('data-spl'), box = sp.querySelector('.spoiler-content');
+      if (enc !== null && box) {
+        try {
+          var bin = atob(enc), u = new Uint8Array(bin.length);
+          for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+          box.innerHTML = new TextDecoder('utf-8').decode(u);
+        } catch(e){}
+      }
+      sp.removeAttribute('data-spl');
+      sp.classList.add('revealed');
+      sp.removeAttribute('role'); sp.removeAttribute('tabindex'); sp.removeAttribute('aria-label');
+    }
+    sp.addEventListener('click', reveal);
+    sp.addEventListener('keydown', function(e){
+      if (e.target !== sp || sp.classList.contains('revealed')) return;
+      if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); reveal(); }
+    });
+  });
+
   // Theme / width live switcher (preview only — swaps the theme stylesheet).
   var sel = document.getElementById('zml-theme');
   var wsel = document.getElementById('zml-width');
@@ -249,6 +284,6 @@ header.breadcrumbs .crumbs{flex:1 1 auto;}
   })();
 })();
 </script>
-<script src="../ya-songs.js?v=20260622-03" defer></script>
+<script src="../ya-songs.js?v=20261127-01" defer></script>
 </body>
 </html>

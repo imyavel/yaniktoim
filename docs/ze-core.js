@@ -349,7 +349,13 @@ export function mountZmlEditor(opts) {
       '<span class="ze-imglabel">В тексте:</span>' +
       '<span class="ze-inslist"></span>' +
       '<button type="button" class="ze-btn ze-insadd">+ Картинка…</button>' +
-      '<input type="file" class="ze-insfile ze-hidden" accept="image/jpeg,image/png,image/gif,image/webp">';
+      '<input type="file" class="ze-insfile ze-hidden" accept="image/jpeg,image/png,image/gif,image/webp">' +
+      // (3) Обложки спойлеров — [spl="имя"]…[/spl]: файл кладётся в docs/img/ тем же коммитом.
+      '<span class="ze-imgsep" aria-hidden="true"></span>' +
+      '<span class="ze-imglabel">Спойлеры:</span>' +
+      '<span class="ze-spllist"></span>' +
+      '<button type="button" class="ze-btn ze-spladd" title="Выделенный текст (или место курсора) → спойлер с картинкой-обложкой. Курсор внутри [spl]…[/spl] — обложка этому спойлеру">+ Спойлер с картинкой…</button>' +
+      '<input type="file" class="ze-splfile ze-hidden" accept="image/jpeg,image/png,image/gif,image/webp">';
     // Со структурной плашкой панель картинок прячется ВНУТРЬ неё (перед «Дополнительно»);
     // без плашки (старый путь) — отдельной строкой сразу под верхней панелью.
     const fmPanel = ui.querySelector(".ze-fm");
@@ -364,12 +370,27 @@ export function mountZmlEditor(opts) {
     const listEl = bar.querySelector(".ze-inslist");
     const insFile = bar.querySelector(".ze-insfile");
     const addBtn = bar.querySelector(".ze-insadd");
+    const splListEl = bar.querySelector(".ze-spllist");
+    const splFile = bar.querySelector(".ze-splfile");
+    const splAddBtn = bar.querySelector(".ze-spladd");
+
+    // Миниатюра: выбранные, но не сохранённые байты — data:-URL; иначе файл из docs/img/
+    // (база — previewBase, т.е. каталог art/, либо адрес текущей страницы статьи).
+    function thumbSrc(name) {
+      const p = (pendingImage && pendingImage.name === name) ? pendingImage : pendingInline.get(name);
+      if (p) return "data:" + p.mime + ";base64," + p.b64;
+      try { return new URL("../img/" + name, opts.previewBase || location.href).href; } catch (e) { return ""; }
+    }
+    function thumbHtml(name) {
+      const src = thumbSrc(name);
+      return src ? '<img class="ze-thumb" alt="" src="' + esc(src) + '" onerror="this.remove()">' : "";
+    }
 
     function refresh() {
       // Обложка — поле image: модели-шапки (при структурной плашке) либо строка
       // image: во frontmatter textarea (старый путь, без плашки).
       const cur = fmModel ? (fmModel.image || "") : getFmImage(ta.value);
-      nameEl.textContent = cur ? (cur + (pendingImage ? "  (новая — не сохранена)" : "")) : "— нет —";
+      nameEl.innerHTML = cur ? (thumbHtml(cur) + esc(cur + (pendingImage ? "  (новая — не сохранена)" : ""))) : "— нет —";
       delBtn.classList.toggle("ze-hidden", !cur);
       pickBtn.textContent = cur ? "Заменить…" : "Загрузить…";
     }
@@ -409,15 +430,29 @@ export function mountZmlEditor(opts) {
       if (!tags.length) { listEl.innerHTML = '<span class="ze-insempty">— нет —</span>'; return; }
       listEl.innerHTML = tags.map(function (t) {
         const isNew = pendingInline.has(t.name);
-        return '<span class="ze-inschip"><code>' + esc(t.name) + '</code>' +
+        return '<span class="ze-inschip">' + thumbHtml(t.name) + '<code>' + esc(t.name) + '</code>' +
           (isNew ? '<span class="ze-insnew" title="новая — не сохранена">●</span>' : "") +
           '<button type="button" class="ze-link" data-ins="replace" data-name="' + esc(t.name) + '">Заменить…</button>' +
           '<button type="button" class="ze-link" data-ins="del" data-name="' + esc(t.name) + '">Удалить</button>' +
           '</span>';
       }).join("");
     }
+    // Обложки спойлеров: по одной фишке на имя файла (несколько [spl] могут делить картинку).
+    function refreshSpl() {
+      const names = scanSplCovers(ta.value);
+      if (!names.length) { splListEl.innerHTML = '<span class="ze-insempty">— нет —</span>'; return; }
+      splListEl.innerHTML = names.map(function (n) {
+        const isNew = pendingInline.has(n);
+        return '<span class="ze-inschip">' + thumbHtml(n) + '<code>' + esc(n) + '</code>' +
+          (isNew ? '<span class="ze-insnew" title="новая — не сохранена">●</span>' : "") +
+          '<button type="button" class="ze-link" data-spl="replace" data-name="' + esc(n) + '">Заменить…</button>' +
+          '<button type="button" class="ze-link" data-spl="del" data-name="' + esc(n) + '" title="Убрать картинку (спойлер останется с обычной обложкой)">Снять</button>' +
+          '</span>';
+      }).join("");
+    }
     refreshInline();
-    ta.addEventListener("input", refreshInline);  // ручная правка тегов → список освежается
+    refreshSpl();
+    ta.addEventListener("input", function () { refreshInline(); refreshSpl(); });  // ручная правка тегов → списки освежаются
 
     // Картинка в тексте имеет смысл только при наличии основной (обложки): сперва
     // обложка, потом дополнительные. Нет обложки (и не выбрана новая) → не открываем
@@ -462,6 +497,62 @@ export function mountZmlEditor(opts) {
         }
       });
     });
+
+    // Спойлер с картинкой: «+ Спойлер с картинкой…» (новый [spl="…"] вокруг выделения либо
+    // обложка спойлеру под курсором), «Заменить…» (новые байты), «Снять» ([spl="…"] → [spl]).
+    let splMode = { mode: "add" };
+    let splSel = { start: 0, end: 0 };
+    splAddBtn.addEventListener("click", function () {
+      const s = ta.selectionStart, e = ta.selectionEnd;
+      if (ta.value.slice(s, e).indexOf("\n") >= 0) {
+        noticeModal("Спойлер — в пределах одной строки: выделите текст без переноса.");
+        return;
+      }
+      splSel = { start: s, end: e };     // выбор файла уводит фокус — запоминаем выделение
+      splMode = { mode: "add" }; splFile.click();
+    });
+    splListEl.addEventListener("click", function (ev) {
+      const b = ev.target.closest("[data-spl]"); if (!b) return;
+      const name = b.getAttribute("data-name");
+      if (b.getAttribute("data-spl") === "del") {
+        ta.value = setSplCover(ta.value, name, "");
+        pendingInline.delete(name);
+        refreshSpl();
+        status("Картинка «" + name + "» снята со спойлера (файл в репозитории остаётся).");
+      } else {
+        splMode = { mode: "replace", name: name }; splFile.click();
+      }
+    });
+    splFile.addEventListener("change", function () {
+      const f = splFile.files && splFile.files[0];
+      splFile.value = "";
+      const mode = splMode;
+      readPicked(f, function (ext, mime, b64) {
+        const artId = imgOpt.artId || "img";
+        if (mode.mode === "replace") {
+          // своё имя (<art>_N) — меняем только расширение; чужое/ручное — новое имя,
+          // чтобы не перезаписать общий файл docs/img/ другой статьи
+          const own = new RegExp("^" + escapeReLite(artId) + "_\\d+\\.", "i").test(mode.name);
+          const newName = own ? String(mode.name).replace(/\.[^.]+$/, "") + "." + ext
+            : nextInlineName(ta.value, artId, ext, Array.from(pendingInline.keys()));
+          ta.value = setSplCover(ta.value, mode.name, newName);
+          if (newName !== mode.name) pendingInline.delete(mode.name);
+          pendingInline.set(newName, { name: newName, mime: mime, b64: b64 });
+          refreshSpl();
+          status("Картинка спойлера «" + newName + "» выбрана. «Просмотр» покажет её, «Сохранить» — выложит.");
+        } else {
+          const newName = nextInlineName(ta.value, artId, ext, Array.from(pendingInline.keys()));
+          const r = insertSpoiler(ta.value, splSel.start, splSel.end, newName);
+          ta.value = r.text;
+          try { ta.focus(); ta.setSelectionRange(r.selStart, r.selEnd); } catch (e) {}
+          pendingInline.set(newName, { name: newName, mime: mime, b64: b64 });
+          refreshSpl();
+          status(r.wrapped
+            ? "Спойлер с картинкой «" + newName + "» готов. «Просмотр» покажет его, «Сохранить» — выложит."
+            : "Вставлен спойлер с картинкой «" + newName + "» — впишите скрытый текст вместо выделенного.");
+        }
+      });
+    });
   }
 
   // Прочитать выбранный файл-картинку: валидация формата/размера → cb(ext, mime, b64).
@@ -481,17 +572,16 @@ export function mountZmlEditor(opts) {
     reader.readAsDataURL(f);
   }
 
-  // невыложённые картинки (обложка + [img] в тексте) рендер выдаёт как
-  // src="../img/<name>" (файла ещё нет) → в превью подменяем на data:-URL байтов.
+  // невыложённые картинки (обложка + [img] в тексте + обложки [spl]) рендер выдаёт как
+  // src="../img/<name>" / url('../img/<name>') (файла ещё нет) → в превью подменяем на data:-URL.
   function swapPreviewImage(html) {
     const pend = [];
     if (pendingImage) pend.push(pendingImage);
     pendingInline.forEach(function (p) { pend.push(p); });
     for (const p of pend) {
-      // src обложки может нести кэш-версию (?v=…) — матчим её опционально
-      const rx = new RegExp('"\\.\\./img/' + p.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + '(?:\\?[^"]*)?"', "g");
-      const data = '"data:' + p.mime + ";base64," + p.b64 + '"';
-      html = html.replace(rx, function () { return data; });
+      // src обложки может нести кэш-версию (?v=…) — матчим её опционально; кавычки " или '
+      const rx = new RegExp('(["\'])\\.\\./img/' + p.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + '(?:\\?[^"\']*)?\\1', "g");
+      html = html.replace(rx, function (m, q) { return q + "data:" + p.mime + ";base64," + p.b64 + q; });
     }
     return html;
   }
@@ -1089,6 +1179,7 @@ function escapeReLite(s) { return String(s).replace(/[.*+?^${}()|[\]\\-]/g, "\\$
 function nextInlineName(text, artId, ext, pendingNames) {
   const used = new Set(pendingNames || []);
   scanImgTags(text).forEach(function (t) { used.add(t.name); });
+  scanSplCovers(text).forEach(function (n) { used.add(n); });   // общая нумерация с обложками [spl]
   const rx = new RegExp("^" + escapeReLite(artId) + "_(\\d+)\\.", "i");
   let max = 0;
   used.forEach(function (n) { const mm = rx.exec(n); if (mm) max = Math.max(max, parseInt(mm[1], 10)); });
@@ -1120,6 +1211,46 @@ function setImgSrc(text, oldName, newName) {
   if (!t) return text;
   const seg = text.slice(t.start, t.end).split(oldName).join(newName);
   return text.slice(0, t.start) + seg + text.slice(t.end);
+}
+// ── обложки спойлеров [spl="имя"]…[/spl] (чистые функции; зеркало SPL_* в render.js) ─
+// Учитываются только голые имена файлов docs/img/ (URL и пути с «/» — внешние, не наши).
+var SPL_COVER_NAME_RX = /^[A-Za-z0-9_-]{1,64}\.(?:jpe?g|png|gif|webp)$/i;
+function scanSplCovers(text) {
+  const out = [];
+  String(text).replace(/\[spl="([^"\n]*)"\]/g, function (m, c) {
+    c = c.trim();
+    if (SPL_COVER_NAME_RX.test(c) && out.indexOf(c) < 0) out.push(c);
+    return m;
+  });
+  return out;
+}
+// Сменить обложку у всех [spl="old"] → [spl="new"]; newName "" → [spl] (обложка по умолчанию).
+function setSplCover(text, oldName, newName) {
+  const rx = new RegExp('\\[spl="\\s*' + escapeReLite(oldName) + '\\s*"\\]', "g");
+  return String(text).replace(rx, newName ? '[spl="' + newName + '"]' : "[spl]");
+}
+// Курсор/выделение внутри [spl…]…[/spl] той же строки → дать ему обложку name; иначе обернуть
+// выделение (пусто → «скрытый текст») в [spl="name"]…[/spl]. → {text, selStart, selEnd, wrapped}.
+function insertSpoiler(text, s, e, name) {
+  const open = '[spl="' + name + '"]';
+  const ls = text.lastIndexOf("\n", s - 1) + 1;
+  let le = text.indexOf("\n", s); if (le < 0) le = text.length;
+  const rx = /\[spl(?:="[^"\n]*")?\][^\n]*?\[\/spl\]/g;
+  const line = text.slice(ls, le);
+  let m;
+  while ((m = rx.exec(line)) !== null) {
+    const a = ls + m.index, b = a + m[0].length;
+    if (s >= a && e <= b) {
+      const oldOpen = /^\[spl(?:="[^"\n]*")?\]/.exec(m[0])[0];
+      const inner0 = a + open.length;
+      return { text: text.slice(0, a) + open + text.slice(a + oldOpen.length), wrapped: true,
+        selStart: inner0, selEnd: inner0 + (m[0].length - oldOpen.length - "[/spl]".length) };
+    }
+  }
+  const sel = text.slice(s, e);
+  const inner = sel || "скрытый текст";
+  const out = text.slice(0, s) + open + inner + "[/spl]" + text.slice(e);
+  return { text: out, selStart: s + open.length, selEnd: s + open.length + inner.length, wrapped: !!sel };
 }
 function pickExt(file) {
   const t = (file.type || "").toLowerCase();
@@ -1183,6 +1314,9 @@ function injectStyles() {
     "#ze-root .ze-imgsep{align-self:stretch;width:1px;background:#444;margin:.1em .35em;}" +
     "#ze-root .ze-inslist{display:flex;flex-wrap:wrap;gap:.4em;align-items:center;}" +
     "#ze-root .ze-insempty{color:#777;}" +
+    "#ze-root .ze-thumb{height:28px;width:auto;max-width:56px;object-fit:cover;border-radius:3px;" +
+      "vertical-align:middle;margin-right:.35em;background:#222;}" +
+    "#ze-root .ze-spllist{display:flex;flex-wrap:wrap;gap:.4em;align-items:center;}" +
     "#ze-root .ze-inschip{display:inline-flex;align-items:center;gap:.4em;background:#2f2f2f;" +
       "border:1px solid #444;border-radius:5px;padding:.12em .55em;}" +
     "#ze-root .ze-inschip code{color:#d8d8a0;font-family:ui-monospace,Consolas,monospace;}" +
