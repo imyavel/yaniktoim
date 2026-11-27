@@ -2193,6 +2193,14 @@
       "status": "published",
       "title": "Зима Человечества",
       "date": "2026-10-03"
+    },
+    {
+      "art": "6BR",
+      "section": "dreamon",
+      "order": 35,
+      "status": "published",
+      "title": "Sad but true",
+      "date": "2023-01-01"
     }
   ]
 }
