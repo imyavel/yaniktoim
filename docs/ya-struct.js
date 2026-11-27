@@ -34,7 +34,7 @@
   var artDeps = null;
 
   Promise.all([
-    import("./editor/render.js?v=20261127-03"),
+    import("./editor/render.js?v=20261127-04"),
     fetch("config/structure.json", { cache: "no-cache" }).then(j),   // свежий после авто-reload (не из кэша)
     fetch("editor/data/manifest.json").then(j),
     fetch("editor/data/template_index.tpl").then(t),
@@ -442,6 +442,13 @@
         files.push({ path: "docs/img/" + im.name, content: im.content, binary: true });
       }
     });
+    // Аудио ([aud], «+ Аудио…») — docs/audio/<art>_N.<ext> + волна <art>_N.json, тем же коммитом.
+    var AUD_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*\.(mp3|m4a|ogg|opus|wav)$/i;
+    ((extras && extras.audios) || []).forEach(function (a) {
+      if (!a || !AUD_NAME.test(a.name || "") || !a.content) return;
+      files.push({ path: "docs/audio/" + a.name, content: a.content, binary: true });
+      if (a.json) files.push({ path: "docs/audio/" + a.name.replace(/\.[^.]+$/, ".json"), content: a.json });
+    });
     return fetch(WORKER + "/api/commit", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: "Bearer " + sess.token },
@@ -464,7 +471,7 @@
       var today = isoToday(), art;
       try { art = mintArtId(); } catch (e) { status(e.message, true); return; }
       var zml = templateZml(art, today);
-      import("./ze-core.js?v=20261127-03").then(function (mod) {
+      import("./ze-core.js?v=20261127-04").then(function (mod) {
         status("");
         mod.mountZmlEditor({
           label: "Новая статья · #" + art + " → " + secName(slug),

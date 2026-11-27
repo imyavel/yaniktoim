@@ -17,7 +17,7 @@
   // резолвится от страницы в docs/art/.
   var SELF = document.currentScript || document.querySelector('script[src*="ya-edit.js"]');
   var SELF_SRC = SELF ? SELF.src : new URL("ya-edit.js", document.baseURI).href;
-  var ASSET_VER = "20261127-03";   // бастит кэш динамических модулей (ze-core/render) при правках
+  var ASSET_VER = "20261127-04";   // бастит кэш динамических модулей (ze-core/render) при правках
   var modUrl = function (p) {
     return new URL(p + (p.indexOf("?") < 0 ? "?v=" + ASSET_VER : ""), SELF_SRC).href;
   };
@@ -324,7 +324,7 @@
     if (extras && extras.images && extras.images.length) {
       payload.images = extras.images.map(function (im) { return { name: im.name, content: im.content }; });
     }
-    return fetch(WORKER + "/api/save", {
+    return commitAudio(extras && extras.audios).then(function () { return fetch(WORKER + "/api/save", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: "Bearer " + sess.token },
       body: JSON.stringify(payload)
@@ -333,6 +333,29 @@
       .then(function (res) {
         if (!res.ok || !res.d.ok) throw new Error((res.d && res.d.error) || "HTTP-ошибка");
         return res.d;   // { ok, sha } — sha нужен окну ожидания для проверки статуса деплоя
+      }); });
+  }
+  // Аудио ([aud], «+ Аудио…»): /api/save воркера принимает только картинки, поэтому файлы
+  // docs/audio/<art>_N.<ext> (+ волна .json) уходят ОТДЕЛЬНЫМ коммитом /api/commit перед
+  // правкой статьи. /api/commit — только admin (передеплой воркера ради editor — отдельная задача).
+  function commitAudio(audios) {
+    if (!audios || !audios.length) return Promise.resolve();
+    if (!sess || sess.role !== "admin") {
+      return Promise.reject(new Error("загрузка аудио доступна только учётке admin (роль: " + ((sess && sess.role) || "—") + ")"));
+    }
+    var files = [];
+    audios.forEach(function (a) {
+      files.push({ path: "docs/audio/" + a.name, content: a.content, binary: true });
+      if (a.json) files.push({ path: "docs/audio/" + a.name.replace(/\.[^.]+$/, ".json"), content: a.json });
+    });
+    return fetch(WORKER + "/api/commit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + sess.token },
+      body: JSON.stringify({ files: files, branch: "main", message: "cms: аудио " + ART + " — " + (sess.nick || "") })
+    })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (res) {
+        if (!res.ok || !res.d.ok) throw new Error("аудио не загружено: " + ((res.d && res.d.error) || "HTTP-ошибка"));
       });
   }
 })();

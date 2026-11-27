@@ -81,5 +81,25 @@ ok(!r1.raw && r1.n === 1 && !r1.leak, "150 строк стихов между [m
 r1 = one("тайна\n[…]\n[1]\nтайна");
 ok(!r1.raw && r1.n === 1 && !r1.leak, "строки «[…]», «[1]» внутри — спойлер работает");
 ok(one("тайна\n[img 03H.jpg]\nтайна").raw, "строка [img …] внутри — спойлер не склеивается");
+
+// [aud] целиком внутри спойлера: плеер внутри (в data-spl), ассеты плеера — вне спойлера.
+const audSpl = fm + '[poem]\n[spl="03H_7.gif"]\n[aud="Авторское прочтение"]\nZZA_1.ogg | 4:24 | Читает автор\n[/aud]\nтайна раз\nтайна два\n[/spl]\n[/poem]\n';
+const encA = R.encodeSpoilers(audSpl);
+ok(!/ZZA_1|тайна/.test(encA.slice(fm.length)) && R.decodeSpoilers(encA) === audSpl, "[aud] в спойлере: кодируется целиком, decode(encode(x)) === x");
+const hA = R.renderArticleHtml(ctx(audSpl));
+ok(hA === R.renderArticleHtml(ctx(encA)), "[aud] в спойлере: HTML из открытого и закодированного совпадает");
+const artA = hA.slice(hA.indexOf("<article"), hA.indexOf("</article>"));
+const [dA] = splB64(artA);
+ok((artA.match(/class="spoiler"/g) || []).length === 1 && !/\[\/?(spl|aud)/i.test(artA) && !/zaud-item|ZZA_1/.test(artA.replace(/data-spl="[^"]*"/g, "")),
+  "[aud] в спойлере: один спойлер, плеера и имени файла вне data-spl нет");
+ok(dA && /^<link|^<script/.test(dA) === false && /^<div class="zaud"[\s\S]*data-src="\.\.\/audio\/ZZA_1\.ogg" data-dur="264"[\s\S]*<\/div>тайна раз<br>тайна два$/.test(dA),
+  "[aud] в спойлере: data-spl = плеер (ogg, 4:24) + строки, без ассетов и лишних <br>");
+ok(/Читает автор/.test(dA) && /Авторское прочтение/.test(dA), "[aud] в спойлере: подпись и этикетка внутри");
+ok((hA.match(/ya-aud\.js/g) || []).length === 1 && (hA.match(/ya-aud\.css/g) || []).length === 1 && artA.includes("ya-aud.js"),
+  "[aud] в спойлере: ассеты плеера ровно один раз, вне спойлера");
+const hB = R.renderArticleHtml(ctx(audSpl + "\n[aud]\nZZA_2.mp3\n[/aud]\n"));
+ok((hB.match(/ya-aud\.js/g) || []).length === 1, "[aud] в спойлере + обычный [aud]: ассеты один раз");
+const audCross = fm + "[spl]\nтайна\n[aud]\nZZA_1.ogg\n[/spl]\n[/aud]\n";
+ok(R.encodeSpoilers(audCross) === audCross, "[aud], не закрытый внутри спойлера, — спойлер не склеивается");
 console.log(fails ? `\n${fails} FAIL` : "\nALL OK");
 process.exit(fails ? 1 : 0);

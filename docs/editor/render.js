@@ -403,7 +403,7 @@ export function resolveInline(text, inline) {
   s = resolveItalic(s);
   s = resolveGlyphs(s);
   if (capsPass && inline.capsEnabled) s = resolveCaps(s, inline.matchProperNoun);
-  s = resolveSpoiler(s);
+  s = resolveSpoiler(s, inline);
   return s.replace(//g, "<br>");   // осиротевший перенос многострочного спойлера
 }
 
@@ -563,10 +563,16 @@ const SPL_ENC_RX = /\[spl((?:=(?:"[^"\n]*"|[^\s\]"]+))?)\]~b64:([A-Za-z0-9+/=]*)
 // строка, начатая тегом блока ([poem], [/poem], [sub]…[/sub], [img …], [toc], [refs]); «[…]», «[1]» — не теги
 const SPL_BLOCK_LINE_RX = new RegExp("\\n[ \\t]*\\[\\/?(?:" + PAIRED_ALT + "|img|toc|refs)\\b", "i");
 const SPL_NL = "";   // внутренний перенос строки спойлера (private use; в выдаче → <br>)
-// Годится ли найденное [spl]…[/spl] в спойлер: не пересекает строку-тег блока. Длина не ограничена
-// (целое стихотворение под спойлером — норма; лимит 80 строк оставлял длинные стихи сырыми).
+// Исключение: блок [aud]…[/aud] ЦЕЛИКОМ внутри спойлера (авторское прочтение под спойлером) —
+// joinSplLines вырезает его в токен SPL_AUD_TOK<N>SPL_AUD_TOK, renderArticleParts рендерит
+// renderAud (без ассетов плеера — они вне спойлера), resolveSpoiler подставляет HTML внутрь.
+const SPL_AUD_BLOCK_RX = /(^|\n)([ \t]*\[aud\b[^\]\n]*\][ \t]*\n[\s\S]*?\n[ \t]*\[\/aud\][ \t]*)(?=\n|$)/gi;
+const SPL_AUD_TOK = "";
+const SPL_AUD_TOK_RX = /?(\d+)?/g;
+// Годится ли найденное [spl]…[/spl] в спойлер: не пересекает строку-тег блока (кроме целых [aud]).
+// Длина не ограничена (целое стихотворение под спойлером — норма).
 function splSpanOk(inner) {
-  return !SPL_BLOCK_LINE_RX.test("\n" + inner);
+  return !SPL_BLOCK_LINE_RX.test("\n" + inner.replace(SPL_AUD_BLOCK_RX, "$1"));
 }
 const SPL_IMG_NAME_RX = /^[A-Za-z0-9_-]{1,64}\.(?:jpe?g|png|gif|webp)$/i;
 
@@ -593,10 +599,17 @@ function encodeSplText(s) {
     (!inner || inner.startsWith(SPL_ENC_PREFIX) || !splSpanOk(inner)) ? m
       : `[spl${cover}]${SPL_ENC_PREFIX}${b64EncodeUtf8(inner)}[/spl]`);
 }
-// Многострочный спойлер → одна логическая строка (переносы → SPL_NL) до разбора блоков.
-function joinSplLines(s) {
-  return String(s).replace(SPL_ANY_RX, (m, cover, inner) =>
-    (inner.indexOf("\n") < 0 || !splSpanOk(inner)) ? m : `[spl${cover}]${inner.replace(/\n/g, SPL_NL)}[/spl]`);
+// Многострочный спойлер → одна логическая строка (переносы → SPL_NL) до разбора блоков;
+// его блоки [aud] — в audStore (сырой текст), на их месте токен.
+function joinSplLines(s, audStore) {
+  return String(s).replace(SPL_ANY_RX, (m, cover, inner) => {
+    if (inner.indexOf("\n") < 0 || !splSpanOk(inner)) return m;
+    if (audStore) {
+      inner = inner.replace(SPL_AUD_BLOCK_RX, (mm, pre, blk) =>
+        pre + SPL_AUD_TOK + (audStore.push(blk) - 1) + SPL_AUD_TOK);
+    }
+    return `[spl${cover}]${inner.replace(/\n/g, SPL_NL)}[/spl]`;
+  });
 }
 // Полный ZML: frontmatter (---…---) не трогаем, [spl] допустим только в теле.
 function splitFmRaw(zml) {
@@ -627,18 +640,24 @@ function splPlaceholder(innerHtml) {
     .trim()
     .replace(/[^ ]/g, "\u2002")).join("<br>");
 }
-function resolveSpoiler(s) {
+function resolveSpoiler(s, inline) {
+  const aud = (inline && inline.splAud) || [];
   return s.replace(
     /\[spl(?:=(?:"([^"]*)"|([^\s\]"]+)))?\]([\s\S]*?)\[\/spl\]/gi,
     (_, coverQ, coverB, inner) => {
       const cover = coverQ !== undefined ? coverQ : coverB;
-      // переносы многострочного спойлера (SPL_NL) → <br>; крайние (тег на своей строке) — прочь
-      inner = inner.replace(/^+|+$/g, "").replace(//g, "<br>");
+      // переносы многострочного спойлера (SPL_NL) → <br>; крайние (тег на своей строке) — прочь;
+      // токен [aud] → готовый блок плеера (сам блочный — соседние переносы съедает)
+      inner = inner.replace(/^\uE000+|\uE000+$/g, "");
+      const html = inner.replace(SPL_AUD_TOK_RX, (m, i) => aud[+i] || "").replace(/\uE000/g, "<br>");
+      // заглушка: на месте плеера — строка «♪…» (обложка держит место под плашку)
+      const ph = inner.replace(SPL_AUD_TOK_RX, () => "\uE000" + "\u266A".repeat(16) + "\uE000")
+        .replace(/^\uE000+|\uE000+$/g, "").replace(/\uE000/g, "<br>");
       const style = cover ? ` style="--spl-cover:url('${splCoverUrl(cover)}')"` : "";
       return (
         `<span class="spoiler" tabindex="0" role="button" ` +
-        `aria-label="Спойлер — нажмите, чтобы открыть"${style} data-spl="${b64EncodeUtf8(inner)}">` +
-        `<span class="spoiler-content">${splPlaceholder(inner)}</span></span>`
+        `aria-label="Спойлер — нажмите, чтобы открыть"${style} data-spl="${b64EncodeUtf8(html)}">` +
+        `<span class="spoiler-content">${splPlaceholder(ph)}</span></span>`
       );
     },
   );
@@ -1558,7 +1577,8 @@ const AUD_BTN =
   '<svg class="zaud-i-play" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8.5 5.2v13.6L19.5 12z"/></svg>' +
   '<svg class="zaud-i-pause" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 5h3.6v14H7zm6.4 0H17v14h-3.6z"/></svg>';
 
-function renderAud(b, ctx) {
+// noAssets: блок внутри спойлера — ассеты плеера ставит renderArticleParts вне спойлера.
+function renderAud(b, ctx, noAssets) {
   const label = String((b.attrs && b.attrs.label) || "").trim();
   const inner = b.inner.replace(/^\n+/, "").replace(/\n+$/, "");
   const items = [];
@@ -1604,8 +1624,8 @@ function renderAud(b, ctx) {
   }
   if (!items.some((x) => !x.startsWith("<!--"))) return items.join("\n");
   // ассеты плеера — один раз на статью, у первого блока
-  const first = !ctx.audSeen;
-  ctx.audSeen = true;
+  const first = !noAssets && !ctx.audSeen;
+  if (!noAssets) ctx.audSeen = true;
   const labelHtml = label ? `<div class="zaud-label">${resolveInline(label, ctx.inline)}</div>\n` : "";
   return (
     (first ? `<link rel="stylesheet" href="../ya-aud.css?v=${AUD_VERSION}">\n` : "") +
@@ -1766,7 +1786,8 @@ export function renderArticleParts(ctx) {
   const [fm, bodyRaw] = parseFrontmatter(zml);
   // [spl] в .zml хранится закодированным (~b64:…) — раскрываем ДО разбора блоков, чтобы
   // закодированный и открытый исходник давали байт-в-байт одинаковый HTML.
-  const body = joinSplLines(decodeSplText(bodyRaw));
+  const splAudRaw = [];   // блоки [aud] внутри спойлеров (сырой текст; в теле — токены)
+  const body = joinSplLines(decodeSplText(bodyRaw), splAudRaw);
   const [blocks, footnotes] = parseBody(body);
 
   const fnIdMap = {};
@@ -1817,6 +1838,7 @@ export function renderArticleParts(ctx) {
     }
   };
   scanRefs(body, true);
+  scanRefs(splAudRaw.join("\n"), true);
   scanRefs(titleRaw, false);
   scanRefs(notesTitle, false);
 
@@ -1842,12 +1864,22 @@ export function renderArticleParts(ctx) {
   // <title>/breadcrumbs/alt get the marker-free text.
   const title = titleRaw.replace(/\s*\[\^[^\]\s]+\]/g, "").replace(/\s{2,}/g, " ").trim();
 
+  // [aud] внутри спойлеров → HTML плеера (resolveSpoiler кладёт его в data-spl)
+  inline.splAud = splAudRaw.map((raw) => {
+    const bl = parseMain(raw)[0];
+    return bl && bl.type === "aud" ? renderAud(bl, renderCtx, true) : "";
+  });
   const bodyHtml = renderBlocks(blocks, renderCtx);
   renderCtx.notesTitleHtml = resolveInline(notesTitle, inline);
   const notesHtml = renderFootnotes(footnotes, renderCtx); // tail fallback only
   const notesTitleToc = tocInline(notesTitle, renderCtx);
 
   let articleInner = bodyHtml;
+  // плеер есть только в спойлерах → его ассеты (CSS/JS) вне спойлера: скрипт из data-spl не исполняется
+  if (inline.splAud.some(Boolean) && !renderCtx.audSeen) {
+    articleInner += `\n<link rel="stylesheet" href="../ya-aud.css?v=${AUD_VERSION}">` +
+      `\n<script src="../ya-aud.js?v=${AUD_VERSION}" defer></script>`;
+  }
   if (notesHtml) articleInner += "\n\n" + notesHtml;
 
   // TOC only at the [toc] marker (вердикт 11); without a marker — no TOC at all.

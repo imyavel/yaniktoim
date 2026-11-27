@@ -64,6 +64,10 @@ export function mountZmlEditor(opts) {
   // {name→{name,mime,b64}}; уходят в save() одним коммитом. Удаление = снять тег из
   // текста (файл в репозитории остаётся — «рукописи не горят»).
   const pendingInline = new Map();
+  // Аудио в тексте (блок [aud], «+ Аудио…»: авторское прочтение, в т.ч. под спойлером).
+  // pendingAudio — выбранные, но не сохранённые записи {name→{name,mime,b64,json,url}};
+  // в save() уходят те, на которые ещё ссылается текст (extras.audios). url — blob: для «Просмотра».
+  const pendingAudio = new Map();
 
   // Просмотр сворачивает плашку «Шапка статьи»; флаг помнит, была ли она раскрыта до
   // «Просмотр», чтобы вернуть ровно прежнее состояние при выходе из просмотра.
@@ -128,6 +132,7 @@ export function mountZmlEditor(opts) {
     try { html = opts.renderView(curZml()); }
     catch (e) { status("Ошибка рендера: " + (e.message || e), true); return; }
     html = swapPreviewImage(html); // невыложённую картинку показываем как data:-URL
+    html = swapPreviewAudio(html); // невыложенную запись — как blob:-URL (и внутри спойлеров)
     html = injectPreviewBase(html, opts.previewBase); // см. ниже: база для ../themes/../img/…
     html = injectPreviewNav(html); // якоря #… скроллят ВНУТРИ превью, не уводят на боевой файл
     html = injectPreviewChrome(html); // в превью кнопка «Править» неактивна (мы уже в правке)
@@ -223,6 +228,7 @@ export function mountZmlEditor(opts) {
           images: pendingInline.size
             ? Array.from(pendingInline.values()).map(function (p) { return { name: p.name, content: p.b64 }; })
             : null,
+          audios: audiosForSave(zml),   // [aud]: docs/audio/<имя> + волна .json
         });
       })
       .then(function (saveRes) {
@@ -230,6 +236,7 @@ export function mountZmlEditor(opts) {
         baseline = zml;            // сохранено → нет «несохранённых правок»
         pendingImage = null;       // обложка закоммичена
         pendingInline.clear();     // картинки в тексте закоммичены
+        pendingAudio.clear();      // записи закоммичены
         // Деплой GitHub Pages идёт 30–90 с после коммита. Если вызывающий описал, что и
         // где проверять (opts.deployWait → {url, match?, onReady?}), показываем модалку-
         // ожидание со счётчиком секунд и кнопкой «ОК»: раз в пару секунд тянем целевой URL
@@ -270,7 +277,36 @@ export function mountZmlEditor(opts) {
       .catch(function (e) { setBusy(false); status("Сохранение не удалось: " + (e.message || e), true); });
   }
 
-  function isDirty() { return curZml() !== baselineGet() || !!pendingImage || pendingInline.size > 0; }
+  function isDirty() { return curZml() !== baselineGet() || !!pendingImage || pendingInline.size > 0 || pendingAudio.size > 0; }
+  // Записи к выкладке: выбранные и всё ещё упомянутые в тексте ([aud]-строки).
+  function audiosForSave(src) {
+    const used = scanAudNames(src), out = [];
+    pendingAudio.forEach(function (p) { if (used.indexOf(p.name) >= 0) out.push({ name: p.name, content: p.b64, json: p.json }); });
+    return out.length ? out : null;
+  }
+  function audioUrl(p) {
+    if (!p.url) { try { p.url = URL.createObjectURL(new Blob([b64ToBytes(p.b64)], { type: p.mime })); } catch (e) { p.url = ""; } }
+    return p.url;
+  }
+  // Невыложенные записи рендер выдаёт как data-src="../audio/<name>" — в превью подменяем на blob:-URL,
+  // в т.ч. внутри спойлеров (их HTML лежит в data-spl base64 UTF-8 — раскрываем, правим, кодируем).
+  function swapPreviewAudio(html) {
+    if (!pendingAudio.size) return html;
+    function swap(h) {
+      pendingAudio.forEach(function (p) {
+        const u = audioUrl(p); if (!u) return;
+        h = h.split('data-src="../audio/' + p.name + '"').join('data-src="' + u + '"')
+          .split('src="../audio/' + p.name + '"').join('src="' + u + '"');
+      });
+      return h;
+    }
+    return swap(html).replace(/data-spl="([A-Za-z0-9+\/=]*)"/g, function (m, b) {
+      try {
+        const d = b64DecodeUtf8(b), d2 = swap(d);
+        return d2 === d ? m : 'data-spl="' + b64EncodeUtf8(d2) + '"';
+      } catch (e) { return m; }
+    });
+  }
   function doCancel() {
     if (isDirty()) { confirmModal("Отменить несохранённые изменения?", close); return; }
     close();
@@ -356,7 +392,13 @@ export function mountZmlEditor(opts) {
       '<span class="ze-imglabel">Спойлеры:</span>' +
       '<span class="ze-spllist"></span>' +
       '<button type="button" class="ze-btn ze-spladd" title="Выделенный текст (или место курсора) → спойлер с картинкой-обложкой. Курсор внутри [spl]…[/spl] — обложка этому спойлеру">+ Спойлер с картинкой…</button>' +
-      '<input type="file" class="ze-splfile ze-hidden" accept="image/jpeg,image/png,image/gif,image/webp">';
+      '<input type="file" class="ze-splfile ze-hidden" accept="image/jpeg,image/png,image/gif,image/webp">' +
+      // (4) Аудио — блок [aud] (плашка-плеер): файл в docs/audio/ (+ волна .json) при «Сохранить».
+      '<span class="ze-imgsep" aria-hidden="true"></span>' +
+      '<span class="ze-imglabel">Аудио:</span>' +
+      '<span class="ze-audlist"></span>' +
+      '<button type="button" class="ze-btn ze-audadd" title="Запись ogg/mp3/m4a/opus/wav (до 10 МБ) → блок [aud] в месте курсора. Курсор внутри [spl]…[/spl] — запись под спойлер (авторское прочтение); внутри [aud] — ещё одна запись в этот плейлист">+ Аудио…</button>' +
+      '<input type="file" class="ze-audfile ze-hidden" accept="audio/*,.ogg,.oga,.opus,.mp3,.m4a,.wav">';
     // Со структурной плашкой панель картинок прячется ВНУТРЬ неё (перед «Дополнительно»);
     // без плашки (старый путь) — отдельной строкой сразу под верхней панелью.
     const fmPanel = ui.querySelector(".ze-fm");
@@ -374,6 +416,9 @@ export function mountZmlEditor(opts) {
     const splListEl = bar.querySelector(".ze-spllist");
     const splFile = bar.querySelector(".ze-splfile");
     const splAddBtn = bar.querySelector(".ze-spladd");
+    const audListEl = bar.querySelector(".ze-audlist");
+    const audFile = bar.querySelector(".ze-audfile");
+    const audAddBtn = bar.querySelector(".ze-audadd");
 
     // Миниатюра: выбранные, но не сохранённые байты — data:-URL; иначе файл из docs/img/
     // (база — previewBase, т.е. каталог art/, либо адрес текущей страницы статьи).
@@ -451,9 +496,22 @@ export function mountZmlEditor(opts) {
           '</span>';
       }).join("");
     }
+    // Записи [aud]: по фишке на файл, упомянутый в блоках [aud] текста.
+    function refreshAud() {
+      const names = scanAudNames(ta.value);
+      if (!names.length) { audListEl.innerHTML = '<span class="ze-insempty">— нет —</span>'; return; }
+      audListEl.innerHTML = names.map(function (n) {
+        const p = pendingAudio.get(n);
+        return '<span class="ze-inschip">♪ <code>' + esc(n) + '</code>' +
+          (p ? '<span class="ze-insnew" title="новая — не сохранена">●</span>' : "") +
+          '<button type="button" class="ze-link" data-aud="replace" data-name="' + esc(n) + '">Заменить…</button>' +
+          '</span>';
+      }).join("");
+    }
     refreshInline();
     refreshSpl();
-    ta.addEventListener("input", function () { refreshInline(); refreshSpl(); });  // ручная правка тегов → списки освежаются
+    refreshAud();
+    ta.addEventListener("input", function () { refreshInline(); refreshSpl(); refreshAud(); });  // ручная правка тегов → списки освежаются
 
     // Картинка в тексте имеет смысл только при наличии основной (обложки): сперва
     // обложка, потом дополнительные. Нет обложки (и не выбрана новая) → не открываем
@@ -559,6 +617,48 @@ export function mountZmlEditor(opts) {
         }
       });
     });
+
+    // Аудио: «+ Аудио…» — запись в блок [aud] у курсора (под спойлером — авторское прочтение);
+    // «Заменить…» — новые байты той же записи (своё имя <art>_N — то же N, расширение по файлу).
+    let audMode = { mode: "add" }, audPos = 0;
+    audAddBtn.addEventListener("click", function () {
+      audPos = ta.selectionStart;        // выбор файла уводит фокус — запоминаем место
+      audMode = { mode: "add" }; audFile.click();
+    });
+    audListEl.addEventListener("click", function (ev) {
+      const b = ev.target.closest("[data-aud]"); if (!b) return;
+      audMode = { mode: "replace", name: b.getAttribute("data-name") }; audFile.click();
+    });
+    audFile.addEventListener("change", function () {
+      const f = audFile.files && audFile.files[0];
+      audFile.value = "";
+      const mode = audMode;
+      const artId = imgOpt.artId || "aud";
+      readAudio(f, function (a) {
+        const own = mode.mode === "replace" &&
+          new RegExp("^" + escapeReLite(artId) + "_\\d+\\.", "i").test(mode.name);
+        const named = own ? Promise.resolve(String(mode.name).replace(/\.[^.]+$/, "") + "." + a.ext)
+          : nextAudName(ta.value, artId, a.ext, Array.from(pendingAudio.keys()), opts.previewBase);
+        named.then(function (name) {
+          const prev = pendingAudio.get(name);
+          if (prev && prev.url) { try { URL.revokeObjectURL(prev.url); } catch (e) {} }
+          const dur = a.dur ? audMmss(a.dur) : "";
+          pendingAudio.set(name, { name: name, mime: a.mime, b64: a.b64,
+            json: a.peaks ? JSON.stringify({ v: 1, dur: Math.round(a.dur * 100) / 100, peaks: a.peaks }) + "\n" : "" });
+          if (mode.mode === "replace") {
+            if (name !== mode.name) pendingAudio.delete(mode.name);
+            ta.value = setAudFile(ta.value, mode.name, name, dur);
+          } else {
+            const r = insertAudLine(ta.value, audPos, name + (dur ? " | " + dur : "") + " | Авторское прочтение");
+            ta.value = r.text;
+            try { ta.focus(); ta.setSelectionRange(r.selStart, r.selEnd); } catch (e) {}
+          }
+          refreshAud();
+          status("Запись «" + name + "»" + (dur ? " (" + dur + ")" : "") + " готова. «Просмотр» — послушать, «Сохранить» — выложит" +
+            (a.peaks ? "" : " (волну посчитать не удалось — плашка будет с ровными столбиками)") + ".");
+        }).catch(function (e) { status("Не удалось подобрать имя файла: " + (e.message || e), true); });
+      });
+    });
   }
 
   // Прочитать выбранный файл-картинку: валидация формата/размера → cb(ext, mime, b64).
@@ -576,6 +676,25 @@ export function mountZmlEditor(opts) {
       cb(ext, mimeOf(ext), b64);
     };
     reader.readAsDataURL(f);
+  }
+
+  // Прочитать выбранную запись: формат/размер → байты (base64) + длительность и «волна»
+  // (decodeAudioData; не вышло — без волны) → cb({ext, mime, b64, dur, peaks}).
+  function readAudio(f, cb) {
+    if (!f) return;
+    const ext = audExt(f);
+    if (!ext) { status("Формат записи не поддержан (нужно ogg/opus/mp3/m4a/wav).", true); return; }
+    if (f.size > AUD_MAX_BYTES) {
+      status("Запись больше 10 МБ — сайт такую не примет. Сожмите её в ogg/opus или mp3 (моно, 64–96 кбит/с).", true);
+      return;
+    }
+    status("Читаю запись…");
+    f.arrayBuffer().then(function (buf) {
+      const b64 = bytesToB64(new Uint8Array(buf));
+      return audioWave(buf.slice(0)).catch(function () { return null; }).then(function (w) {
+        cb({ ext: ext, mime: AUD_MIME[ext], b64: b64, dur: w ? w.dur : 0, peaks: w ? w.peaks : null });
+      });
+    }).catch(function () { status("Не удалось прочитать запись.", true); });
   }
 
   // невыложённые картинки (обложка + [img] в тексте + обложки [spl]) рендер выдаёт как
@@ -1226,8 +1345,13 @@ var SPL_OPEN_SRC = '\\[spl(?:=(?:"([^"\\n]*)"|([^\\s\\]"]+)))?\\]';
 // строка, начатая тегом блока (зеркало PAIRED + img/toc/refs в render.js); «[…]», «[1]» — не теги
 var SPL_BLOCK_LINE_RX = /^[ \t]*\[\/?(?:poem|epi|quote|num|mus|shir|aud|subsec|sub|meta|sig|cry|line|ul|dlg|faw|img|toc|refs)\b/i;
 // длина спойлера не ограничена: целое стихотворение под спойлером — норма
+// исключение: блок [aud]…[/aud] ЦЕЛИКОМ внутри спойлера (авторское прочтение) — зеркало render.js
+var SPL_AUD_BLOCK_RX = /(^|\n)([ \t]*\[aud\b[^\]\n]*\][ \t]*\n[\s\S]*?\n[ \t]*\[\/aud\][ \t]*)(?=\n|$)/gi;
+function splBlockLines(seg) {
+  return String(seg).replace(SPL_AUD_BLOCK_RX, "$1").split("\n").filter(function (l) { return SPL_BLOCK_LINE_RX.test(l); });
+}
 function splSpanOk(inner) {
-  return !String(inner).split("\n").some(function (l) { return SPL_BLOCK_LINE_RX.test(l); });
+  return !splBlockLines(inner).length;
 }
 function scanSplCovers(text) {
   const out = [];
@@ -1260,10 +1384,10 @@ function findSpoilerAt(text, s, e) {
 function splWrapProblem(text, s, e) {
   const ls = text.lastIndexOf("\n", s - 1) + 1;
   let le = text.indexOf("\n", e); if (le < 0) le = text.length;
-  const bad = text.slice(ls, le).split("\n").filter(function (l) { return SPL_BLOCK_LINE_RX.test(l); })[0];
+  const bad = splBlockLines(text.slice(ls, le))[0];
   if (bad !== undefined)
     return "Спойлер не может захватывать строку-тег блока (здесь: «" + bad.trim().slice(0, 40) +
-      "»): выделите строки внутри блока.";
+      "»): выделите строки внутри блока (блок [aud] — только целиком).";
   return "";
 }
 // Почему [spl] останется сырым текстом (для строки статуса «Просмотра») → "" | подсказка.
@@ -1271,7 +1395,7 @@ function splRawHint(text) {
   const rx = new RegExp(SPL_OPEN_SRC + "([\\s\\S]*?)\\[\\/spl\\]", "gi");
   let m, last = 0;
   while ((m = rx.exec(text)) !== null) {
-    const bad = m[3].split("\n").filter(function (l) { return SPL_BLOCK_LINE_RX.test(l); })[0];
+    const bad = splBlockLines(m[3])[0];
     if (bad !== undefined)
       return "Спойлер не сработал: между [spl] и [/spl] строка-тег блока «" + bad.trim().slice(0, 40) +
         "». Спойлер должен быть внутри одного блока.";
@@ -1294,6 +1418,127 @@ function insertSpoiler(text, s, e, name) {
   const out = text.slice(0, s) + open + inner + "[/spl]" + text.slice(e);
   return { text: out, selStart: s + open.length, selEnd: s + open.length + inner.length, wrapped: !!sel };
 }
+// ── аудио [aud] (чистые функции; формат строки — SPEC §2.8: «файл | м:сс | подпись») ─
+var AUD_MAX_BYTES = 10 * 1024 * 1024;   // CPU-лимит бесплатного воркера: JSON с base64 ~1 мс/МБ
+var AUD_MIME = { ogg: "audio/ogg", opus: "audio/ogg", mp3: "audio/mpeg", m4a: "audio/mp4", wav: "audio/wav" };
+var AUD_NAME_RX = /^[A-Za-z0-9][A-Za-z0-9._-]*\.(?:mp3|m4a|ogg|opus|wav)$/i;   // = AUD_FILE_RX в render.js
+var AUD_DUR_RX = /^(?:\d+:)?\d{1,2}:\d\d$/;
+var AUD_OPEN_LINE_RX = /^[ \t]*\[aud\b[^\]\n]*\][ \t]*$/i, AUD_CLOSE_LINE_RX = /^[ \t]*\[\/aud\][ \t]*$/i;
+function audExt(file) {
+  const m = /\.([A-Za-z0-9]+)$/.exec(file.name || "");
+  let e = m ? m[1].toLowerCase() : "";
+  if (e === "oga") e = "ogg";
+  if (!AUD_MIME[e]) {
+    const t = (file.type || "").toLowerCase();
+    e = /ogg|opus/.test(t) ? "ogg" : /mpeg|mp3/.test(t) ? "mp3" : /mp4|m4a|aac/.test(t) ? "m4a" : /wav/.test(t) ? "wav" : "";
+  }
+  return AUD_MIME[e] ? e : "";
+}
+function audMmss(sec) {
+  const s = Math.round(sec), mm = Math.floor(s / 60) % 60, ss = String(s % 60).padStart(2, "0");
+  return s < 3600 ? Math.floor(s / 60) + ":" + ss : Math.floor(s / 3600) + ":" + String(mm).padStart(2, "0") + ":" + ss;
+}
+// Файлы записей из блоков [aud] текста (первое поле строки), по порядку, без повторов.
+function scanAudNames(text) {
+  const out = []; let inA = false;
+  String(text).split("\n").forEach(function (l) {
+    if (AUD_OPEN_LINE_RX.test(l)) { inA = true; return; }
+    if (AUD_CLOSE_LINE_RX.test(l)) { inA = false; return; }
+    if (!inA) return;
+    const f = l.split(/(?<!\\)\|/)[0].trim();
+    if (AUD_NAME_RX.test(f) && out.indexOf(f) < 0) out.push(f);
+  });
+  return out;
+}
+// Строки-записи oldName → newName с длительностью dur (поле м:сс заменяется; подписи — как были).
+function setAudFile(text, oldName, newName, dur) {
+  let inA = false;
+  return String(text).split("\n").map(function (l) {
+    if (AUD_OPEN_LINE_RX.test(l)) { inA = true; return l; }
+    if (AUD_CLOSE_LINE_RX.test(l)) { inA = false; return l; }
+    const parts = l.split(/(?<!\\)\|/);
+    if (!inA || parts[0].trim() !== oldName) return l;
+    const rest = parts.slice(1).map(function (s) { return s.trim(); })
+      .filter(function (s) { return s && !(dur && AUD_DUR_RX.test(s)); });
+    return /^\s*/.exec(l)[0] + [newName].concat(dur ? [dur] : [], rest).join(" | ");
+  }).join("\n");
+}
+// Вставить запись у курсора: внутри блока [aud] — строкой в этот плейлист, иначе новым блоком
+// [aud]…[/aud] на своих строках. Выделяется подпись (её сразу правят). → {text, selStart, selEnd}.
+function insertAudLine(text, pos, line) {
+  const ls = text.lastIndexOf("\n", pos - 1) + 1;
+  let le = text.indexOf("\n", pos); if (le < 0) le = text.length;
+  const cur = text.slice(ls, le);
+  let inA = false;
+  text.slice(0, ls).split("\n").forEach(function (l) {
+    if (AUD_OPEN_LINE_RX.test(l)) inA = true; else if (AUD_CLOSE_LINE_RX.test(l)) inA = false;
+  });
+  let at, ins;
+  if (inA && AUD_CLOSE_LINE_RX.test(cur)) { at = ls; ins = line + "\n"; }
+  else if (inA || AUD_OPEN_LINE_RX.test(cur)) { at = le; ins = "\n" + line; }
+  else if (!cur.trim()) { at = ls; ins = "[aud]\n" + line + "\n[/aud]"; text = text.slice(0, ls) + text.slice(le); }
+  else if (pos === ls) { at = ls; ins = "[aud]\n" + line + "\n[/aud]\n"; }
+  else { at = le; ins = "\n[aud]\n" + line + "\n[/aud]"; }
+  const out = text.slice(0, at) + ins + text.slice(at);
+  const lineAt = at + ins.indexOf(line), capAt = line.lastIndexOf(" | ") + 3;
+  return { text: out, selStart: lineAt + capAt, selEnd: lineAt + line.length };
+}
+// Свободное имя <art>_N.<ext>: N не занят в тексте, среди ожидающих и на сайте (../audio/<art>_N.<ext>
+// и волна <art>_N.json отвечают 404). base — каталог статьи (previewBase) или адрес страницы.
+function nextAudName(text, artId, ext, pend, base) {
+  const rx = new RegExp("^" + escapeReLite(artId) + "_(\\d+)\\.", "i"), used = {};
+  scanAudNames(text).concat(pend || []).forEach(function (n) { const m = rx.exec(n); if (m) used[+m[1]] = 1; });
+  function exists(name) {
+    let u; try { u = new URL("../audio/" + name, base || location.href).href; } catch (e) { return Promise.resolve(false); }
+    return fetch(u, { method: "HEAD", cache: "no-store" }).then(function (r) { return r.ok; }).catch(function () { return false; });
+  }
+  function tryN(n, guard) {
+    while (used[n]) n++;
+    if (guard > 200) return Promise.reject(new Error("не нашлось свободного номера"));
+    const stem = artId + "_" + n;
+    return Promise.all([exists(stem + "." + ext), exists(stem + ".json")]).then(function (r) {
+      return (r[0] || r[1]) ? tryN(n + 1, guard + 1) : stem + "." + ext;
+    });
+  }
+  return tryN(1, 0);
+}
+// «Волна» как у tools/aud_prep.py: моно, RMS по 128 корзинам, нормировка по 95-му перцентилю, 0..31.
+function audioWave(buf) {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return Promise.reject(new Error("нет Web Audio"));
+  const ac = new AC();
+  return new Promise(function (res, rej) { ac.decodeAudioData(buf, res, rej); }).then(function (ab) {
+    const n = 128, nch = ab.numberOfChannels, len = ab.length, ch = [];
+    for (let c = 0; c < nch; c++) ch.push(ab.getChannelData(c));
+    const step = Math.max(1, Math.floor(len / (n * 4000)));   // ≤ ~0,5 млн отсчётов — быстро и на длинных
+    const env = [];
+    for (let i = 0; i < n; i++) {
+      const a = Math.floor(i * len / n), b = Math.max(Math.floor((i + 1) * len / n), a + 1);
+      let s = 0, k = 0;
+      for (let j = a; j < b && j < len; j += step) {
+        let v = 0; for (let c = 0; c < nch; c++) v += ch[c][j];
+        v /= nch; s += v * v; k++;
+      }
+      env.push(Math.sqrt(s / (k || 1)));
+    }
+    const sorted = env.slice().sort(function (x, y) { return x - y; });
+    const ref = sorted[Math.min(n - 1, Math.floor(n * 0.95))] || Math.max.apply(null, env) || 1;
+    return { dur: ab.duration, peaks: env.map(function (v) { return Math.min(31, Math.round(v / ref * 31)); }) };
+  }).then(function (r) { try { ac.close(); } catch (e) {} return r; },
+    function (e) { try { ac.close(); } catch (e2) {} throw e; });
+}
+function bytesToB64(u8) {
+  let bin = "";
+  for (let i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+function b64ToBytes(b64) {
+  const bin = atob(b64), u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  return u8;
+}
+function b64EncodeUtf8(s) { return bytesToB64(new TextEncoder().encode(s)); }
+function b64DecodeUtf8(b) { return new TextDecoder("utf-8").decode(b64ToBytes(b)); }
 function pickExt(file) {
   const t = (file.type || "").toLowerCase();
   if (t === "image/jpeg") return "jpg";
@@ -1359,6 +1604,7 @@ function injectStyles() {
     "#ze-root .ze-thumb{height:28px;width:auto;max-width:56px;object-fit:cover;border-radius:3px;" +
       "vertical-align:middle;margin-right:.35em;background:#222;}" +
     "#ze-root .ze-spllist{display:flex;flex-wrap:wrap;gap:.4em;align-items:center;}" +
+    "#ze-root .ze-audlist{display:flex;flex-wrap:wrap;gap:.4em;align-items:center;}" +
     "#ze-root .ze-inschip{display:inline-flex;align-items:center;gap:.4em;background:#2f2f2f;" +
       "border:1px solid #444;border-radius:5px;padding:.12em .55em;}" +
     "#ze-root .ze-inschip code{color:#d8d8a0;font-family:ui-monospace,Consolas,monospace;}" +
