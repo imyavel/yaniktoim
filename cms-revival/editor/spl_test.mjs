@@ -68,5 +68,18 @@ for (const [name, pb] of Object.entries(poems)) {
 // Спойлер, пересекающий маркер блока, не склеивается и не кодируется.
 const cross = fm + "[poem]\nа [spl]б\n[/poem]\nв[/spl]\n";
 ok(R.encodeSpoilers(cross) === cross, "через маркер блока — не кодируется");
+// Длина не ограничена; «[…]»/«[1]» на своей строке — не тег блока; [img …] — тег.
+const mus = "[mus]\n[https://youtu.be/A8MO7fkZc5o|Sad, but true|Metallica]\n[/mus]\n\n";
+const verse = Array.from({ length: 150 }, (_, i) => (i % 5 === 4 ? "" : "тайна " + i)).join("\n");
+const one = (inner) => {
+  const h = R.renderArticleHtml(ctx(fm + mus + '[spl="03H_7.gif"]\n' + inner + "\nконец\n[/spl]\n\n" + mus));
+  const a = h.slice(h.indexOf("<article"), h.indexOf("</article>"));
+  return { raw: /\[\/?spl/i.test(a), n: (a.match(/class="spoiler"/g) || []).length, leak: /тайна/.test(a) };
+};
+let r1 = one(verse);
+ok(!r1.raw && r1.n === 1 && !r1.leak, "150 строк стихов между [mus] — один спойлер");
+r1 = one("тайна\n[…]\n[1]\nтайна");
+ok(!r1.raw && r1.n === 1 && !r1.leak, "строки «[…]», «[1]» внутри — спойлер работает");
+ok(one("тайна\n[img 03H.jpg]\nтайна").raw, "строка [img …] внутри — спойлер не склеивается");
 console.log(fails ? `\n${fails} FAIL` : "\nALL OK");
 process.exit(fails ? 1 : 0);

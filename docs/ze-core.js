@@ -140,7 +140,8 @@ export function mountZmlEditor(opts) {
     iframe.classList.remove("ze-hidden");
     ta.classList.add("ze-hidden");
     toggle("preview", false); toggle("back", true);
-    status("");
+    const splHint = splRawHint(curZml());   // [spl], оставшийся сырым, — сказать почему
+    status(splHint, !!splHint);
   }
   function showEditor() {
     iframe.classList.add("ze-hidden"); ta.classList.remove("ze-hidden");
@@ -1222,12 +1223,11 @@ function setImgSrc(text, oldName, newName) {
 var SPL_COVER_NAME_RX = /^[A-Za-z0-9_-]{1,64}\.(?:jpe?g|png|gif|webp)$/i;
 // [spl], [spl="x"], [spl=x], любой регистр; текст — через переносы строк (стихи), как в render.js
 var SPL_OPEN_SRC = '\\[spl(?:=(?:"([^"\\n]*)"|([^\\s\\]"]+)))?\\]';
-var SPL_BLOCK_LINE_RX = /^[ \t]*\[(?!\/?spl\b)[^\]\n]*\][ \t]*$/i;   // строка из одного тега-маркера блока
-var SPL_MAX_LINES = 80;
+// строка, начатая тегом блока (зеркало PAIRED + img/toc/refs в render.js); «[…]», «[1]» — не теги
+var SPL_BLOCK_LINE_RX = /^[ \t]*\[\/?(?:poem|epi|quote|num|mus|shir|aud|subsec|sub|meta|sig|cry|line|ul|dlg|faw|img|toc|refs)\b/i;
+// длина спойлера не ограничена: целое стихотворение под спойлером — норма
 function splSpanOk(inner) {
-  const lines = String(inner).split("\n");
-  return lines.length <= SPL_MAX_LINES &&
-    !lines.some(function (l) { return SPL_BLOCK_LINE_RX.test(l); });
+  return !String(inner).split("\n").some(function (l) { return SPL_BLOCK_LINE_RX.test(l); });
 }
 function scanSplCovers(text) {
   const out = [];
@@ -1255,16 +1255,29 @@ function findSpoilerAt(text, s, e) {
   }
   return null;
 }
-// Можно ли обернуть [s, e) в спойлер: не задевает строку-маркер блока ([poem], [/epi]…), ≤ SPL_MAX_LINES строк.
+// Можно ли обернуть [s, e) в спойлер: не задевает строку-тег блока ([poem], [/epi], [img …]…).
 // → "" (можно) | текст отказа.
 function splWrapProblem(text, s, e) {
   const ls = text.lastIndexOf("\n", s - 1) + 1;
   let le = text.indexOf("\n", e); if (le < 0) le = text.length;
-  const lines = text.slice(ls, le).split("\n");
-  if (lines.some(function (l) { return SPL_BLOCK_LINE_RX.test(l); }))
-    return "Спойлер не может захватывать строку-тег блока ([poem], [/poem], [epi]…): выделите строки внутри блока.";
-  if (lines.length > SPL_MAX_LINES) return "Спойлер — не больше " + SPL_MAX_LINES + " строк.";
+  const bad = text.slice(ls, le).split("\n").filter(function (l) { return SPL_BLOCK_LINE_RX.test(l); })[0];
+  if (bad !== undefined)
+    return "Спойлер не может захватывать строку-тег блока (здесь: «" + bad.trim().slice(0, 40) +
+      "»): выделите строки внутри блока.";
   return "";
+}
+// Почему [spl] останется сырым текстом (для строки статуса «Просмотра») → "" | подсказка.
+function splRawHint(text) {
+  const rx = new RegExp(SPL_OPEN_SRC + "([\\s\\S]*?)\\[\\/spl\\]", "gi");
+  let m, last = 0;
+  while ((m = rx.exec(text)) !== null) {
+    const bad = m[3].split("\n").filter(function (l) { return SPL_BLOCK_LINE_RX.test(l); })[0];
+    if (bad !== undefined)
+      return "Спойлер не сработал: между [spl] и [/spl] строка-тег блока «" + bad.trim().slice(0, 40) +
+        "». Спойлер должен быть внутри одного блока.";
+    last = rx.lastIndex;
+  }
+  return new RegExp(SPL_OPEN_SRC, "i").test(text.slice(last)) ? "Спойлер не сработал: нет закрывающего [/spl]." : "";
 }
 // Курсор/выделение внутри [spl…]…[/spl] → дать ему обложку name; иначе обернуть
 // выделение (пусто → «скрытый текст») в [spl="name"]…[/spl]. → {text, selStart, selEnd, wrapped}.
