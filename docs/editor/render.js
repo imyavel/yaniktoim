@@ -555,17 +555,18 @@ function resolveItalic(s) {
 // кавычки необязательны ([spl=cover.gif]). Регистр тега любой ([SPL]…[/SPL]).
 // Многострочный спойлер (стихи!): [spl]…[/spl] может охватывать несколько строк и строф
 // одного блока — перед разбором блоков joinSplLines() склеивает его строки через SPL_NL,
-// resolveSpoiler() возвращает их как <br>. Пересекать строку-маркер блока ([poem], [/epi]…)
+// resolveSpoiler() возвращает их как <br>. Пересекать строку-тег блока ([poem], [/epi], [img …]…)
 // нельзя: такой «спойлер» не склеивается и остаётся сырым.
 export const SPL_ENC_PREFIX = "~b64:";
 const SPL_ANY_RX = /\[spl((?:=(?:"[^"\n]*"|[^\s\]"]+))?)\]([\s\S]*?)\[\/spl\]/gi;
 const SPL_ENC_RX = /\[spl((?:=(?:"[^"\n]*"|[^\s\]"]+))?)\]~b64:([A-Za-z0-9+/=]*)\[\/spl\]/gi;
-const SPL_BLOCK_LINE_RX = /\n[ \t]*\[(?!\/?spl\b)[^\]\n]*\][ \t]*(?=\n|$)/i;   // строка из одного тега-маркера блока
-const SPL_MAX_LINES = 80;
+// строка, начатая тегом блока ([poem], [/poem], [sub]…[/sub], [img …], [toc], [refs]); «[…]», «[1]» — не теги
+const SPL_BLOCK_LINE_RX = new RegExp("\\n[ \\t]*\\[\\/?(?:" + PAIRED_ALT + "|img|toc|refs)\\b", "i");
 const SPL_NL = "";   // внутренний перенос строки спойлера (private use; в выдаче → <br>)
-// Годится ли найденное [spl]…[/spl] в спойлер: не пересекает маркер блока и не «съедает» пол-статьи.
+// Годится ли найденное [spl]…[/spl] в спойлер: не пересекает строку-тег блока. Длина не ограничена
+// (целое стихотворение под спойлером — норма; лимит 80 строк оставлял длинные стихи сырыми).
 function splSpanOk(inner) {
-  return !SPL_BLOCK_LINE_RX.test("\n" + inner) && inner.split("\n").length <= SPL_MAX_LINES;
+  return !SPL_BLOCK_LINE_RX.test("\n" + inner);
 }
 const SPL_IMG_NAME_RX = /^[A-Za-z0-9_-]{1,64}\.(?:jpe?g|png|gif|webp)$/i;
 
