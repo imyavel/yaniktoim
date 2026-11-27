@@ -30,7 +30,7 @@
 .spoiler:not(.revealed)::before{content:"";position:absolute;inset:-1px;border-radius:3px;
   background:var(--spl-cover,repeating-linear-gradient(45deg,#4a4a4a 0 7px,#2f2f2f 7px 14px));
   background-size:auto;animation:spl-shimmer 1.4s linear infinite;}
-.spoiler.revealed{cursor:auto;}
+.spoiler.revealed{cursor:auto;display:inline;}   /* открытый — обычный поток текста (многострочный с середины строки) */
 .spoiler:focus-visible{outline:2px solid currentColor;outline-offset:2px;}
 /* обложка-картинка [spl="x.gif"] — вписана целиком, без сдвига-блика (gif анимирует себя сам) */
 .spoiler[style*="--spl-cover"]:not(.revealed)::before{background-size:cover;background-position:center;animation:none;}
@@ -833,6 +833,6 @@ body.legacy-active .viewbar{position:fixed;top:0;right:0;z-index:60;margin:0;
   })();
 })();
 </script>
-<script src="../ya-edit.js?v=20261127-01" defer></script>
+<script src="../ya-edit.js?v=20261127-02" defer></script>
 </body>
 </html>
