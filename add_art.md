@@ -179,9 +179,9 @@ node cms-revival/editor/build_index.mjs              # пересобрать do
 
 Если в `.zml` есть блок `[mus]` со ссылкой на YouTube — трек НУЖНО отразить в галерее
 «Песнь Ступеней». Источник страницы — `docs/songs/index.zml` (блок `[shir]`,
-hand-maintained), рендер — `build_songs.mjs`. Legacy `cms-revival/convert/gen_songs_zml.py`
-/ `.batch/songs_build.py` / `songs_data.json` НЕ использовать (читают мёртвый
-`songs_data.json`, не корпус).
+hand-maintained), рендер — `build_songs.mjs`. Прежний генератор (`convert/gen_songs_zml.py`,
+`.batch/songs_build.py`, `songs_data.json`) удалён 2026-11-27: он читал мёртвый `songs_data.json`
+и перезаписал бы ручной `index.zml`.
 
 **Формат плитки** — одна строка в `[shir]`: `ytID | Композиция | Исполнитель | art1, art2, …`.
 Одна плитка = одна ПЕСНЯ; хвост — список всех статей, где она звучит. Без автора —

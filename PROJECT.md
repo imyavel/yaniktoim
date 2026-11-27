@@ -58,12 +58,12 @@ OG, индексируется). Вид — 5 ZML-тем + «оригинал (�
   Каждая мутация (`save`/`commit`/`settings`) тем же коммитом дописывает запись в `docs/config/audit.json` (журнал). Секреты (`GH_TOKEN`,`SESSION_SECRET`,`ADMIN_BOOTSTRAP`) —
   в Cloudflare (`wrangler secret`), **не в репо**. Учётки/хеши — в KV `USERS` (3 admin). Тесты: `cd cms-revival/worker && node test_commit.mjs`.
 - **`guide_build/`** — источник руководства: `guide.html` + `build_pdf.py` → `guide.pdf`, затем `cp guide.pdf ../../docs/guide/rukovodstvo.pdf`.
-- **`config/`**, **`plans/`** — конфиги/планы; `zml1/`,`zml2/`,`cms-superseded/` — исторические референсы формата.
+- **`config/`**, **`plans/`** — конфиги/планы. **`zml1/`** — исходная спека формата (референс, не канон) и `demo.zml` для стендов `editor/build.mjs` и `themes/gallery.mjs`.
 
 ## Как править, собирать, деплоить
 - **Правка на сайте**: статья — ✎ на `art/NNN.html`; структура/новая статья — `structure.html` (admin); песни — `songs/index.html`. Всё → Worker → коммит (Worker пишет `NNN.html`).
-- **Добавление по сырому тексту**: `add_art.md` / `add_art_roza.md`, драйвер `.batch/add_one_transform.py`.
-- **Пересборки**: вью+синк — `node cms-revival/editor/build_views.mjs`; песни — `gen_songs_zml.py` + `build_songs.mjs`;
+- **Добавление статьи**: `add_art.md` (ZML-конвейер: пишем `.zml`, регистрируем, рендерим) или прямо на сайте (`structure.html`). `add_art_roza.md` — разовая процедура «Роза Мира» (выполнена; драйвер `.batch/roza/`).
+- **Пересборки**: вью+синк — `node cms-revival/editor/build_views.mjs`; песни — правка `docs/songs/index.zml` (руками или в редакторе на сайте) + `build_songs.mjs`;
   поиск+sitemap — `reindex.bat` (перед каждым push); руководство — `cms-revival/guide_build/build_pdf.py`.
 - **Локальная отладка**: превью `preview_*` (конфиг `zml-preview`, порт 8099) или `viewshots.py` → JPEG. Вёрстку отлаживать **локально ПЕРЕД push**.
 - **Деплой**: `imyavel/push.bat` (reindex + commit + push трёх репо). Воркер: `cd cms-revival/worker && wrangler deploy` (нужен токен).
@@ -98,8 +98,8 @@ OG, индексируется). Вид — 5 ZML-тем + «оригинал (�
 - Файлы вида `<name>_NNN.ext` не править в-месте: копия `_NNN+1`.
 - Правки — на живой сайт через `push.bat`, отладка вёрстки — всегда локально до выката.
 - **Старый конвейер proza.ru→html→ZML УСТАРЕЛ и НЕ ИСПОЛЬЗУЕТСЯ.** Корпус
-  сконвертирован один раз; `legacy/` и `cms-revival/convert/html_to_zml.py` оставлены
-  лишь как исторический референс. Любые новые статьи, правки и **исправления багов
+  сконвертирован один раз; `legacy/` удалён (2026-11-27, в истории git), `cms-revival/convert/html_to_zml.py`
+  оставлен лишь как исторический референс. Любые новые статьи, правки и **исправления багов
   конвертации** делаются ТОЛЬКО прямой правкой `.zml` + `build_views.mjs`. Чинить сам
   конвейер не нужно.
 
@@ -119,7 +119,12 @@ OG, индексируется). Вид — 5 ZML-тем + «оригинал (�
   строками при html→zml). Эталоны 1AH/1BA исправлены; корпусный sweep — по чеклисту в файле.
 
 # Legacy / не для работы
-- В репо, но мёртвое (для истории): `legacy/` · `docs/proza-design/` · разрозненный скретч (`.batch/`, `_history_1AT/`, `wave2_*`, `music_*`, …) ·
-  в `cms-revival/`: `zml1/`,`zml2/`,`cms-superseded/`,`design_review/` и часть `convert/*.py` (миграционные, могут иметь хардкод-пути).
+- **Удалено 2026-11-27** (лежит в истории git): `legacy/` (конвейер proza.ru→LLM→html) · `docs/proza-design/` (опыты вёрстки) ·
+  скретч `.batch/` (кроме `roza/`), `_history_1AT/`, `wave2_*`, `music_*`, `.batch_music_*`, `yaniktoim.txt`, `docs/{check,fix}_order.py`,
+  `docs/main_text.txt`, `docs/order_change.md` · в `cms-revival/`: `zml2/`, `cms-superseded/`, `design_review/`, `editor/*.bak` и
+  генератор песен `convert/gen_songs_zml.py` с `.batch/songs_data.json` (страница песен ведётся в `index.zml` руками —
+  генератор её перезаписал бы).
+- Оставлено для справки: `cms-revival/zml1/` (нужен стендам), `cms-revival/convert/*.py` (миграционные, могут иметь
+  хардкод-пути), `.batch/roza/`, `enrich_unify/`, отчёты `enrich_zohar*.md`, `zohar_quotes_check.md`.
 - **Не в git** (регенерируемое/тяжёлое, см. `.gitignore`): `node_modules/`, `.wrangler/`, `__pycache__/`, `cms-revival/recon/` (~145M скриншотов Ф1),
   `cms-revival/convert/out*` (дубль `docs/art`), `raw/` (оригиналы proza.ru), `_viewshots/` (контейнерный скретч).
