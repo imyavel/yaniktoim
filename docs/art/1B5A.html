@@ -34,7 +34,11 @@
 .spoiler.revealed{cursor:auto;display:inline;}   /* открытый — обычный поток текста (многострочный с середины строки) */
 .spoiler:focus-visible{outline:2px solid currentColor;outline-offset:2px;}
 /* обложка-картинка [spl="x.gif"] — вписана целиком, без сдвига-блика (gif анимирует себя сам) */
-.spoiler[style*="--spl-cover"]:not(.revealed)::before{background-size:cover;background-position:center;animation:none;}
+.spoiler[style*="--spl-cover"]:not(.revealed)::before{animation:none;
+  background:var(--spl-cover) center/var(--spl-size,contain) no-repeat,repeating-linear-gradient(45deg,#4a4a4a 0 7px,#2f2f2f 7px 14px);}
+/* картинка — в исходном размере (--spl-size:auto), а больше спойлера — целиком уменьшенная (contain); считает JS ниже */
+/* закрытый многострочный (стихи) — не выше экрана; по клику раскрывается на весь текст */
+.spoiler:not(.revealed):has(.spoiler-content br){max-height:85vh;overflow:hidden;}
 @keyframes spl-shimmer{from{background-position:0 0;}to{background-position:20px 0;}}
 @media (prefers-reduced-motion:reduce){.spoiler:not(.revealed)::before{animation:none;}}
 /* audio narration 🎧 by H1 — structural, theme-agnostic (themes may refine). */
@@ -624,9 +628,18 @@ body.legacy-active .viewbar{position:fixed;top:0;right:0;z-index:60;margin:0;
       return new TextDecoder('utf-8').decode(u);
     } catch(e){ return null; }
   }
+  // Обложка-картинка спойлера: в исходном размере, если помещается; иначе — целиком уменьшенная.
+  function splFitCover(sp){
+    var im = sp._splImg; if (!im || sp.classList.contains('revealed')) return;
+    var r = sp.getBoundingClientRect();
+    sp.style.setProperty('--spl-size', im.naturalWidth <= r.width && im.naturalHeight <= r.height ? 'auto' : 'contain');
+  }
+  window.addEventListener('resize', function(){ document.querySelectorAll('.spoiler').forEach(splFitCover); });
   function bindSpoilers(){
     document.querySelectorAll('.spoiler').forEach(function(sp){
       if (sp.dataset.splBound) return; sp.dataset.splBound = '1';
+      var cm = /--spl-cover:\s*url\((['"]?)([^'")]+)\1\)/.exec(sp.getAttribute('style') || '');
+      if (cm) { var im = new Image(); im.onload = function(){ sp._splImg = im; splFitCover(sp); }; im.src = cm[2]; }
       function reveal(){
         if (sp.classList.contains('revealed')) return;
         var enc = sp.getAttribute('data-spl'), box = sp.querySelector('.spoiler-content');
