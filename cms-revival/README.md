@@ -1,5 +1,10 @@
 # cms-revival — возобновление CMS для yaniktoim
 
+> **Актуальное состояние (2026-11-27):** CMS **в живом режиме** (правка на сайте, ZML3, воркер) —
+> карта проекта и порядок работы в [`../PROJECT.md`](../PROJECT.md), канон формата — `zml3/SPEC.md`.
+> Текст ниже — история «расконсервации» (май–июнь 2026): статусы «заморожен / возобновляем» устарели,
+> `legacy/`, `zml2/`, `cms-superseded/`, `design_review/` удалены 2026-11-27 (в истории git).
+
 Здесь собрано **всё**, что относилось к идее превратить `yaniktoim` в редактируемую
 CMS (правка статей и структуры прямо на сайте, логин по нику, коммиты через
 Cloudflare Worker) и к разработке формата **ZML**. Материал вынут из двух мест
@@ -44,11 +49,12 @@ ZML/render.js — в утиль, а от CMS берём только Worker-ло
 | `plans/` | 4 роадмапа (см. ниже) | планы/история |
 | `zml3/` | **Спека ZML3 (`SPEC.md`) — КАНОН формата живого CMS (источник истины).** Опубликована в `yaniktoim/docs/zml/SPEC.md`; гайд → `docs/guide/rukovodstvo.pdf` | действующая, v2 |
 | `zml1/` | Спека ZML1 (`SPEC.md`) + demo — **исторический референс-вход, НЕ канон** (правки формата — в `zml3/`!) | легаси, v0.1 |
-| `zml2/` | Эксперимент ZML2: семантический слой + 5 тем-скинов (вся `design-experiment`) — **референс-вход, НЕ канон** | заморожен, ворота Фазы 3 пройдены |
 | `editor/` | Inline-редактор браузера: `render.js` (ZML→HTML, Node+браузер), `inline.js` (✎ на странице), `data/` | рабочий код |
 | `worker/` | Cloudflare Worker `yaniktoim-auth`: register/login/me/save/admin, роли pending→editor/admin, токен GitHub только здесь | рабочий код (без `node_modules`) |
 | `config/` | `site.json` (workerUrl), `users.json`, `proper-nouns.txt` (CAPS→капитель) | настройки |
-| `cms-superseded/` | Более ранний CMS отдельным Python-сервером (`server.py` + `static/editor.html`) — отвергнут в пользу gh-pages-варианта | только референс |
+
+`zml2/` (эксперимент ZML2 + темы-скины), `cms-superseded/` (ранний CMS на Python-сервере) и `design_review/`
+удалены 2026-11-27 — они в истории git.
 
 ### Роадмапы (порядок чтения)
 1. `plans/roadmap_1_base_DONE.md` — база: рендер + Worker-логин. **Сделано.**
@@ -96,5 +102,5 @@ Node + free-аккаунт Cloudflare. `npm i -g wrangler` → `wrangler login` 
 - `config/` ← `yaniktoim/legacy/config/`
 - `cms-superseded/` ← `yaniktoim/_backups/cms_superseded/`
 
-Оригиналы остаются в репо `yaniktoim` (закоммичены в `legacy/`) и в `design-experiment/`
+Оригиналы были в репо `yaniktoim` (`legacy/`, удалён 2026-11-27 — в истории git) и в `design-experiment/`
 до решения об архивации.

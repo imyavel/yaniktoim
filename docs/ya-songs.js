@@ -7,10 +7,8 @@
  * (Worker коммитит docs/songs/index.zml + docs/songs/index.html — единый адрес).
  * Аналог ya-edit.js.
  *
- * NB: правка меняет уже собранный index.zml напрямую. Источник генерации
- * (convert/gen_songs_zml.py + songs_overrides.json) при следующем прогоне
- * перезатрёт index.zml — ручные правки делать ПОСЛЕ генерации (или переносить
- * их в overrides). Документировано в roadmap_cms.md (п.3).
+ * NB: docs/songs/index.zml — единственный источник страницы (ведётся руками/здесь);
+ * прежний генератор convert/gen_songs_zml.py удалён 2026-11-27.
  */
 (function () {
   "use strict";
