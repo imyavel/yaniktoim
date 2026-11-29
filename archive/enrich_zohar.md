@@ -37,7 +37,7 @@
 
 Текущее (после расширения сохраняется): `{глава|N}` → статья, `{глава|}` → вся глава,
 `{|}` → весь Зоар. Реализация: `cms-revival/editor/render.js` → `resolveZohar()`
-([render.js:436](cms-revival/editor/render.js)), регэксп на [render.js:440](cms-revival/editor/render.js).
+([render.js:436](../cms-revival/editor/render.js)), регэксп на [render.js:440](../cms-revival/editor/render.js).
 
 ---
 
@@ -61,9 +61,9 @@
 - **zohar_index.json** (`cms-revival/editor/data/`, копия в `docs/editor/data/`):
   `chapters{human,kniga_slug,kniga_human,article_count}`, `articles{N:title}`, `_url_base`.
   **Данных о параграфах нет** — их надо добавить (см. §2.2).
-- **render-цепочка**: `resolveZohar` идёт ДО `{term|…}/{leit|…}` ([render.js:382](cms-revival/editor/render.js)),
+- **render-цепочка**: `resolveZohar` идёт ДО `{term|…}/{leit|…}` ([render.js:382](../cms-revival/editor/render.js)),
   поэтому третье поле не конфликтует с термин/лейтмотив-крючками (у тех после `|` нецифры).
-- **Атрибут `cite=`** у `[epi]`/`[quote]` резолвит инлайн (SPEC §1.3a, [SPEC.md:374](cms-revival/zml3/SPEC.md)) —
+- **Атрибут `cite=`** у `[epi]`/`[quote]` резолвит инлайн (SPEC §1.3a, [SPEC.md:374](../cms-revival/zml3/SPEC.md)) —
   значит новый синтаксис обязан работать и внутри `cite=`. Отдельной правки не требует
   (тот же `resolveInline`), но проверить тестом.
 - **Корпус yaniktoim** (`docs/art/*.zml`, 352 файла): **41 файл** уже со ссылками `{|}`
@@ -259,8 +259,8 @@
 
 ## 6. Спека ZML3 + руководство (отразить формат)
 
-- **`cms-revival/zml3/SPEC.md`**: порядок парсинга [SPEC.md:367](cms-revival/zml3/SPEC.md) и
-  строку таблицы `{chapter|N}` [SPEC.md:374](cms-revival/zml3/SPEC.md) — дописать третье поле
+- **`cms-revival/zml3/SPEC.md`**: порядок парсинга [SPEC.md:367](../cms-revival/zml3/SPEC.md) и
+  строку таблицы `{chapter|N}` [SPEC.md:374](../cms-revival/zml3/SPEC.md) — дописать третье поле
   `{глава|N|параграф}` и `{глава||параграф}` (+ якорь `#p§`).
 - **Публичная копия** `docs/zml/SPEC.md` — скопировать вручную (PROJECT.md: ручной синк спеки).
 - **Руководство** `cms-revival/guide_build/guide.html`: строки **536** (вводный список),
