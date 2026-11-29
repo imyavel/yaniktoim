@@ -30,8 +30,14 @@
 .spoiler:not(.revealed)::before{content:"";position:absolute;inset:-1px;border-radius:3px;
   background:var(--spl-cover,repeating-linear-gradient(45deg,#4a4a4a 0 7px,#2f2f2f 7px 14px));
   background-size:auto;animation:spl-shimmer 1.4s linear infinite;}
-.spoiler.revealed{cursor:auto;}
+.spoiler.revealed{cursor:auto;display:inline;}   /* открытый — обычный поток текста (многострочный с середины строки) */
 .spoiler:focus-visible{outline:2px solid currentColor;outline-offset:2px;}
+/* обложка-картинка [spl="x.gif"] — вписана целиком, без сдвига-блика (gif анимирует себя сам) */
+.spoiler[style*="--spl-cover"]:not(.revealed)::before{animation:none;
+  background:var(--spl-cover) center/var(--spl-size,contain) no-repeat,repeating-linear-gradient(45deg,#4a4a4a 0 7px,#2f2f2f 7px 14px);}
+/* картинка — в исходном размере (--spl-size:auto), а больше спойлера — целиком уменьшенная (contain); считает JS ниже */
+/* закрытый многострочный (стихи) — не выше экрана; по клику раскрывается на весь текст */
+.spoiler:not(.revealed):has(.spoiler-content br){max-height:85vh;overflow:hidden;}
 @keyframes spl-shimmer{from{background-position:0 0;}to{background-position:20px 0;}}
 @media (prefers-reduced-motion:reduce){.spoiler:not(.revealed)::before{animation:none;}}
 /* audio narration 🎧 by H1 — structural, theme-agnostic (themes may refine). */
@@ -69,6 +75,13 @@ h2 + .sec-sub, h2.subtitle + .sec-sub{margin-top:-.5em;}
   font-style:normal;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;
   scroll-margin-top:1.4rem;text-decoration:none;}
 .faw-l .faw-cap{font-style:inherit;}
+/* [img] — иллюстрация в теле (ZML3 §2.7): <figure class="zimg"> + опц. <figcaption>.
+   База через :where() (0-специфичность → тема перебивает, хотя <style> идёт после
+   <link> темы). Структурно: блок по центру, картинка не шире колонки, подпись мельче/
+   приглушённая. Темы могут уточнить рамку/тень/типографику подписи (как у img.cover). */
+:where(.zimg){margin:1.6rem auto;text-align:center;}
+:where(.zimg img){display:block;max-width:100%;height:auto;margin:0 auto;}
+:where(.zimg figcaption){margin-top:.5em;font-size:.86em;font-style:italic;opacity:.72;line-height:1.45;text-indent:0;text-align:center;}
 /* fn-ревью (2026-06-12) — структурная база новых конструкций; темы уточняют. */
 /* [^N] в H1: sup-маркер на глаз отличим от текста заголовка (THEME_CONTRACT). */
 h1#article-title sup{font-size:.42em;font-weight:400;line-height:0;letter-spacing:normal;vertical-align:super;}
@@ -138,9 +151,26 @@ details.music[open] .trk-play{transform:rotate(90deg);}
 /* viewbar — управление видом статьи (тема/ширина/оригинал/править).
    Сидит в одной строке с крошками (крошки слева, управление справа).
    Здесь только структура; типографика/цвета — у темы (.viewbar в THEME_CONTRACT). */
-header.breadcrumbs{display:flex;gap:1.2em;row-gap:.3em;align-items:baseline;flex-wrap:wrap;}
-/* крошки ВСЕГДА слева — перебиваем темы, центрирующие шапку (B_manuscript/ar_deco). */
-header.breadcrumbs .crumbs{flex:1 1 auto;text-align:left;}
+/* Шапка ZML-вида ЗАКРЕПЛЕНА вверху (sticky) — как панель в «оригинале». Фон/линия
+   берутся из переменных темы (--bg/--rule), поэтому работает на всех 5 темах.
+   Верхний отступ над панелью ВСЕГДА одинаков: обнуляем padding-top у .wrap (иначе у
+   верха страницы он добавлялся к собственному отступу панели, и зазор «прыгал» после
+   прокрутки), зазор задаёт только сама панель. */
+.wrap{padding-top:0;}
+header.breadcrumbs{display:flex;gap:1.2em;row-gap:.3em;align-items:center;flex-wrap:wrap;
+  position:sticky;top:0;z-index:50;background:var(--bg,#fff);padding-top:.55rem;
+  transition:transform .25s ease;}
+/* авто-скрытие: скролл вниз — панель уезжает вверх; вверх (или у самого верха) —
+   возвращается. Класс .tn-tuck вешает boot-скрипт по направлению прокрутки. */
+header.breadcrumbs.tn-tuck{transform:translateY(-115%);}
+/* Иконочная навигация СЛЕВА (Главная/Раздел/Назад/Вперёд) — перебиваем темы,
+   центрирующие шапку (B_manuscript/ar_deco): flex-grow толкает .viewbar вправо. */
+header.breadcrumbs .topnav{display:inline-flex;align-items:center;gap:.15em;flex:1 1 auto;text-align:left;}
+.tn-ico{display:inline-flex;align-items:center;justify-content:center;width:34px;height:30px;
+  border-radius:6px;color:inherit;text-decoration:none;border-bottom:none;}
+.tn-ico svg{width:18px;height:18px;display:block;}
+.tn-ico:hover{background:color-mix(in srgb,currentColor 14%,transparent);}
+.tn-ico[hidden]{display:none;}
 .viewbar{display:flex;gap:1.1em;row-gap:.3em;align-items:center;flex-wrap:wrap;
   font-size:.78rem;margin:0 0 0 auto;}
 .viewbar label{display:inline-flex;gap:.35em;align-items:center;white-space:nowrap;}
@@ -171,7 +201,12 @@ body.legacy-active .viewbar{position:fixed;top:0;right:0;z-index:60;margin:0;
 <span class="pf-artid" data-pagefind-weight="10" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">Артикль №59C</span>
 <div class="wrap w-wide">
 <header class="breadcrumbs">
-<span class="crumbs"><a href="../index.html">Главная</a><span class="sep">›</span><a href="../dabudet/index.html">Да будет Свет!</a></span>
+<nav class="topnav" aria-label="Навигация">
+  <a class="tn-ico" href="../index.html" title="Главная" aria-label="Главная"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-5h4v5"/></svg></a>
+  <a class="tn-ico tn-section" href="../dabudet/index.html" title="Раздел: Да будет Свет!" aria-label="Раздел: Да будет Свет!"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="9" y1="6" x2="20" y2="6"/><line x1="9" y1="12" x2="20" y2="12"/><line x1="9" y1="18" x2="20" y2="18"/><line x1="4" y1="6" x2="4.01" y2="6"/><line x1="4" y1="12" x2="4.01" y2="12"/><line x1="4" y1="18" x2="4.01" y2="18"/></svg></a>
+  <a class="tn-ico tn-prev" href="55D.html"  title="Предыдущая статья" aria-label="Предыдущая статья"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></a>
+  <a class="tn-ico tn-next" href="55R.html"  title="Следующая статья" aria-label="Следующая статья"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></a>
+</nav>
 <nav class="viewbar" aria-label="Вид статьи">
   <label>Тема
     <select id="zml-theme">
@@ -201,7 +236,7 @@ body.legacy-active .viewbar{position:fixed;top:0;right:0;z-index:60;margin:0;
 <details class="music"><summary><span class="label">Музыка под настроение:</span><span class="trk-play">▶</span> <span class="title"><span class="trk-ttl">Делай как я</span> <span class="trk-sep">—</span> <span class="trk-art">Богдан Титомир</span></span><a class="ext" href="https://www.youtube.com/watch?v=cmsll_arD4I" target="_blank" rel="noopener" title="Открыть на YouTube">↗</a><span class="trk-mute" role="button" tabindex="0" aria-pressed="false" aria-label="Заглушить звук" title="Заглушить звук (реклама YouTube)"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="spk-cone" fill="currentColor" d="M4 9v6h4l5 4V5L8 9H4z"/><g class="spk-wave" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M16.4 8.6a5 5 0 0 1 0 6.8"/><path d="M18.8 6.2a8.5 8.5 0 0 1 0 11.6"/></g><line class="spk-slash" x1="3.4" y1="3.4" x2="20.6" y2="20.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span></summary><div class="player"><iframe data-src="https://www.youtube.com/embed/cmsll_arD4I?enablejsapi=1" title="YouTube video player" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div></details>
 </div>
 
-<p>Аудио версия, читает автор</p>
+<p>Аудиоверсия, читает автор</p>
 
 <ol class="num">
 <li><a href="https://disk.yandex.com/d/XMfDmQuYytMY2w" target="_blank" rel="noopener">Часть 1 — disk.yandex.com</a></li>
@@ -213,13 +248,13 @@ body.legacy-active .viewbar{position:fixed;top:0;right:0;z-index:60;margin:0;
 
 <p>См. также: <a class="internal" href="59CA.html">Волшебник</a></p>
 
-<p>"говорит и слушает тихо сам с собою оператор станции - "бог заткнул бездну собой", - не заткнул, а возвратил себя на свое место. В то пустое место, что было домом где всегда он один живет и жил, ну а то, что там бездна, а не бог внутри бездны, потому что не всегда он там был, поскольку был в поисках дома все года, с тех пор как ушел гулять, а вернувшись все забыл. И вернулся не туда, где его дом всегда был, а туда, где был тогда, когда вдруг очнулся там, ничего не помня, как, где, зачем, откуда, кто, с кем, и кто здесь виноват за все что он тут открыл. Он сам один виноват, этот был ответ тем единственным, что дал сам себе поздравив с тем, что в нем проснулся смекалистый Капитан. Очевидно, что ему нужно где-то ночевать. Значит дом нужен и труд, чтобы мог жить продолжать. И он стал жить поживать, позабыв уже о том, что не это его дом, а то место, где себя обнаружил, все забыв. Так что вроде как - труба. Но однажды ощутил, что чего то он лишен и тоскует сильно с ним встретиться, но как и с чем, да и в общем то зачем, в честь чего, и может быть, ему нужно просто отдохнуть. Но со временем все сильней становилась пустота и тоска буравить ум продолжала все чаще день ото дня</p>
+<p>"говорит и слушает тихо сам с собою оператор станции - "бог заткнул бездну собой", - не заткнул, а возвратил себя на свое место. В то пустое место, что было домом где всегда он один живет и жил, ну а то, что там бездна, а не бог внутри бездны, потому что не всегда он там был, поскольку был в поисках дома все года, с тех пор как ушел гулять, а вернувшись все забыл. И вернулся не туда, где его дом всегда был, а туда, где был тогда, когда вдруг очнулся там, ничего не помня, как, где, зачем, откуда, кто, с кем, и кто здесь виноват за все что он тут открыл. Он сам один виноват, этот был ответ тем единственным, что дал сам себе поздравив с тем, что в нем проснулся смекалистый Капитан. Очевидно, что ему нужно где-то ночевать. Значит дом нужен и труд, чтобы мог жить продолжать. И он стал жить поживать, позабыв уже о том, что не это его дом, а то место, где себя обнаружил, все забыв. Так что вроде как - труба. Но однажды ощутил, что чего-то он лишен и тоскует сильно с ним встретиться, но как и с чем, да и в общем-то зачем, в честь чего, и может быть, ему нужно просто отдохнуть. Но со временем все сильней становилась пустота и тоска буравить ум продолжала все чаще день ото дня</p>
 
 <p>И тогда он взял мешок и ушел с ним хоть куда. И пришел в другой он дом, где опять стал жить там сам. И все повторилось вновь. И он вновь ушел, стерпеть не мог силы той тоски. Но не знал уже совсем, где он мог искать следы, и что это за следы могут быть вообще не знал. Сел на камень и поник. Это был тупик, финал. Дальше он лишь завершить мог не в силах продолжать, потому что так он жить эту чувствуя внутри не способен больше был.</p>
 
 <p>...А тоска его внутри была от высоких мест, где еще не был один, а был он и мир един, мир един был с ним самим, а он сам един был в том, что потом, когда он съел, то, что было не его, потому что все что здесь, было не его, а той Силы, что ему дарил то, что пользу для него, и что запрещал ему, то, что вред могло внести. Потому что потому, делай а не говори. Говорят пусть те, кто тебе все это дал. А ты делай то, что здесь тебе делать Бог сказал, чтобы он тебе потом дал билет в другой этап. И он дал... Она такой была просто чудо как. И он так ее любил, как любила и она, их любовь была в ответ, а поэтому - на двоих одна. И они выбрали то, что ИМ было хорошо, и понравилось, и быть им давать ближе еще, а поэтому Отца, при всем том, что Он и Мир, это все игра в слова, но про то, что "хороши", говорил здесь он один, а кому хороши те, о которых он сказал, что "вот это хорошо"? Ясно, что ответа нет. А ответ здесь важен столь, что само хорошо/нет, важно лишь поскольку, сколь оно частью станет факт отражая как печать.... Но молчал небесный свод, потому что пустота была там, и ангел кто долг оттуда говорить выполнял голосом мол это Сам Свою дал им волю, слово иль ответ. Но на самом деле нет, это ангел Метатрон, выполняющий приказ.</p>
 
-<p>Ну так вот, тогда когда был двумя свой вариант принят, что не очень был сочетаем с тем, как факт им приказано здесь жить, но их молчаливый пакт заключался в том, что Бог, и Его ангельских глас, Он конечно Царь Всего, но они друг другу важней, всех прочих явлений, сил, всех миров, и их царей, и всей сути всех вещей, а потому принять должны то, что им грозит, вместе, также как сейчас, и сквозь все это пройти вместе, и потом вместе вернуться в рай, вопреки Воле Отца, потому что только даст Он им повод сделать так, как они это тогда то есть делают сейчас, они в точности такой сделают как тогда шаг, и уже зная итог, и еще живет вся боль, и тот ад, и те века, и всего что в них, чтоб вновь, и в глазах их страх, тоска, пустота, и сталь. Он Бог, но они - не Бог, а они те, кого Он создал любить. Так, как у двоих в ответ, делаясь любовь одна, но от этого весь Свет остается здесь, у них. А вся тьма - там, где их нет, и для них итог один. Но им ближе среди двух выборов, которых суть, если посчитать итог, одинакова - тот путь, что позволит им двоим быть вдвоем на больший срок. И поэтому тогда и сейчас и вновь и вновь будет тот же выбор их тем же - но... Тут вполне может быть, что, в другой раз Ева отдаст яблоко, что сорвала, на потеху тем ежам, что семьей в норе живут под деревом. А они с Адамом тут погуляют еще день, а быть может, еще год. И только потом опять сделают все то, что ждет. И прости нас Метатрон. Ты служитель, ты не Бог. Ты ни в чем не виноват. И никто тому виной, что все получилось так. Не грусти. Так хочет Бог. А мы так хотим, как нам по природе что Он дал поступать, хотя, должно. И пускай как Бог хотят, те, природа чья - Его. А мы будем поступать также, как поступал Он, когда Мир тот создавал, и где был с тех пор наш дом, и где он будет всегда - потому что там Закон, что нам можно и нельзя, он на нашей стороне, когда мы вместе вдвоем. И там правило любви, что решает где добро, а где нет его - всегда будет на стороне той, где причиной всех причин будет то руководить, что лишь только в них двоих и нигде кроме как там, хоть это такой чертог, - где сам черт ногу сломал сам не знает об кого, хоть и уверен был, что факт этот не узнал никто, - и поэтому правы будем мы, решая так, как решая будем вновь, находясь в том мире, Сад, но не тот, который наш, "все в котором про любовь"<sup id="cite_ref-1"><a href="#cite_note-1">[1]</a></sup>, ту, которая объяв, двух существ нижних миров, чья природа в том, что два их являются одним, когда из двоих любовь как любовь в ответ - одним, а не тем, что есть в одном и тем, что и в другом есть. Ведь была бы так всерьез, значило бы это бы, что любовь их - не к тому, кто их любит также с ним, а была к себе родной или яблоку, весне, саду, змею, Богу, людям, но не той, что было нужно, тем двоим в тот час, решеньем когда их самих собою совершить то, что им следом, так как шаг этот осознан был и совершен был прежде того шага, что был Богом сделан так, как ожидали от Него, зная Природу, суть которой им чужая, и нет счастья в мире Света, где Бог сам смотрит на что-то, и сам говорит про это, хорошо то, или плохо. Это мир, в котором Жизни нет и никогда не будет. И Бог этот факт сам знает, потому что если б нужен был Ему поход к гадалке (чтобы выяснить это), или был сделан иной вывод, то не созданными Люди были бы ни в коем веке, потому что нет Того, Кто действовал бы без той точной выверенной благой Цели, ради достиженья коей все что делается с нею, к ней же в точности приводит. Это правило им с Евой нравилось вполне обоим. Потому что оба мира подходили под него их. Ну а значит Богу - Верхний, (и возьми Змея с собою), а нам с Евушкой - наш Нижний. И рассудит нас то Слово, о которым я и Ева не уверенны, что Богу до конца смысл был известен, хотя Он его источник, хотя Он всего источник и всего же Сам Причина, и Сам Собственною Волей все, что есть, будет и было, и так далее, создавшим, произведшим, испытавшим, соделавшим, и всех прочих действий всех кто рядом бегал, бегает и бегать хочет. Но Любовь (спроси у Змея, даже он уже все понял), это значит, что нас двое, я и Евушка, а после, нас будет гораздо больше, а Ты - Царь Всего, Предвечный, Тот, Кто Все, Что Было После, породивший и над всеми прявящий - один, и точка. ТЫ ОДИН, А НАС С НЕЙ ДВОЕ. А как Ты Сам Моисею рассказал, а значит сделал - "ТЫ ВЕЛИЧИЕ МНЕ МЕРЯЙ В ТОМ КАК МНОГОЧИСЛЕН Я" (не дословно, но по теме). Раз нас больше, мы - Семья. А ты - холостяк. Шучу я. И спасибо. И прости. И пока. И привет Змею. Маму всем благослови.</p>
+<p>Ну так вот, тогда когда был двумя свой вариант принят, что не очень был сочетаем с тем, как факт им приказано здесь жить, но их молчаливый пакт заключался в том, что Бог, и Его ангельских глас, Он конечно Царь Всего, но они друг другу важней, всех прочих явлений, сил, всех миров, и их царей, и всей сути всех вещей, а потому принять должны то, что им грозит, вместе, так же, как сейчас, и сквозь все это пройти вместе, и потом вместе вернуться в рай, вопреки Воле Отца, потому что только даст Он им повод сделать так, как они это тогда то есть делают сейчас, они в точности такой сделают как тогда шаг, и уже зная итог, и еще живет вся боль, и тот ад, и те века, и всего что в них, чтоб вновь, и в глазах их страх, тоска, пустота, и сталь. Он Бог, но они - не Бог, а они те, кого Он создал любить. Так, как у двоих в ответ, делаясь любовь одна, но от этого весь Свет остается здесь, у них. А вся тьма - там, где их нет, и для них итог один. Но им ближе среди двух выборов, которых суть, если посчитать итог, одинакова - тот путь, что позволит им двоим быть вдвоем на больший срок. И поэтому тогда и сейчас и вновь и вновь будет тот же выбор их тем же - но... Тут вполне может быть, что, в другой раз Ева отдаст яблоко, что сорвала, на потеху тем ежам, что семьей в норе живут под деревом. А они с Адамом тут погуляют еще день, а быть может, еще год. И только потом опять сделают все то, что ждет. И прости нас Метатрон. Ты служитель, ты не Бог. Ты ни в чем не виноват. И никто тому виной, что все получилось так. Не грусти. Так хочет Бог. А мы так хотим, как нам по природе что Он дал поступать, хотя, должно. И пускай как Бог хотят, те, природа чья - Его. А мы будем поступать так же, как поступал Он, когда Мир тот создавал, и где был с тех пор наш дом, и где он будет всегда - потому что там Закон, что нам можно и нельзя, он на нашей стороне, когда мы вместе вдвоем. И там правило любви, что решает где добро, а где нет его - всегда будет на стороне той, где причиной всех причин будет то руководить, что лишь только в них двоих и нигде кроме как там, хоть это такой чертог, - где сам черт ногу сломал сам не знает об кого, хоть и уверен был, что факт этот не узнал никто, - и поэтому правы будем мы, решая так, как решая будем вновь, находясь в том мире, Сад, но не тот, который наш, "все в котором про любовь"<sup id="cite_ref-1"><a href="#cite_note-1">[1]</a></sup>, ту, которая объяв, двух существ нижних миров, чья природа в том, что два их являются одним, когда из двоих любовь как любовь в ответ - одним, а не тем, что есть в одном и тем, что и в другом есть. Ведь была бы так всерьез, значило бы это бы, что любовь их - не к тому, кто их любит также с ним, а была к себе родной или яблоку, весне, саду, змею, Богу, людям, но не той, что было нужно, тем двоим в тот час, решеньем когда их самих собою совершить то, что им следом, так как шаг этот осознан был и совершен был прежде того шага, что был Богом сделан так, как ожидали от Него, зная Природу, суть которой им чужая, и нет счастья в мире Света, где Бог сам смотрит на что-то, и сам говорит про это, хорошо то, или плохо. Это мир, в котором Жизни нет и никогда не будет. И Бог этот факт сам знает, потому что если б нужен был Ему поход к гадалке (чтобы выяснить это), или был сделан иной вывод, то не созданными Люди были бы ни в коем веке, потому что нет Того, Кто действовал бы без той точной выверенной благой Цели, ради достиженья коей все что делается с нею, к ней же в точности приводит. Это правило им с Евой нравилось вполне обоим. Потому что оба мира подходили под него их. Ну а значит Богу - Верхний, (и возьми Змея с собою), а нам с Евушкой - наш Нижний. И рассудит нас то Слово, о которым я и Ева не уверенны, что Богу до конца смысл был известен, хотя Он его источник, хотя Он всего источник и всего же Сам Причина, и Сам Собственною Волей все, что есть, будет и было, и так далее, создавшим, произведшим, испытавшим, соделавшим, и всех прочих действий всех кто рядом бегал, бегает и бегать хочет. Но Любовь (спроси у Змея, даже он уже все понял), это значит, что нас двое, я и Евушка, а после, нас будет гораздо больше, а Ты - Царь Всего, Предвечный, Тот, Кто Все, Что Было После, породивший и над всеми правящий - один, и точка. ТЫ ОДИН, А НАС С НЕЙ ДВОЕ. А как Ты Сам Моисею рассказал, а значит сделал - "ТЫ ВЕЛИЧИЕ МНЕ МЕРЯЙ В ТОМ КАК МНОГОЧИСЛЕН Я" (не дословно, но по теме). Раз нас больше, мы - Семья. А ты - холостяк. Шучу я. И спасибо. И прости. И пока. И привет Змею. Маму всем благослови.</p>
 
 <div class="music-group" data-label="Музыка под настроение">
 <details class="music"><summary><span class="label">Музыка под настроение:</span><span class="trk-play">▶</span> <span class="title"><span class="trk-ttl">Крылатые качели (cover)</span> <span class="trk-sep">—</span> <span class="trk-art">SEREBRO</span></span><a class="ext" href="https://www.youtube.com/watch?v=aZB1reEIU-I" target="_blank" rel="noopener" title="Открыть на YouTube">↗</a><span class="trk-mute" role="button" tabindex="0" aria-pressed="false" aria-label="Заглушить звук" title="Заглушить звук (реклама YouTube)"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="spk-cone" fill="currentColor" d="M4 9v6h4l5 4V5L8 9H4z"/><g class="spk-wave" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M16.4 8.6a5 5 0 0 1 0 6.8"/><path d="M18.8 6.2a8.5 8.5 0 0 1 0 11.6"/></g><line class="spk-slash" x1="3.4" y1="3.4" x2="20.6" y2="20.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span></summary><div class="player"><iframe data-src="https://www.youtube.com/embed/aZB1reEIU-I?enablejsapi=1" title="YouTube video player" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div></details>
@@ -699,12 +734,39 @@ body.legacy-active .viewbar{position:fixed;top:0;right:0;z-index:60;margin:0;
       a.addEventListener('blur',  scheduleHide);
     });
   }
+  // [spl]: содержимое лежит base64(UTF-8) в data-spl (не индексируется поисковиками);
+  // по клику / Enter / Space раскодируем, вставляем вместо заглушки и снимаем обложку.
+  function splDecode(b){
+    try {
+      var bin = atob(b), u = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+      return new TextDecoder('utf-8').decode(u);
+    } catch(e){ return null; }
+  }
+  // Обложка-картинка спойлера: в исходном размере, если помещается; иначе — целиком уменьшенная.
+  function splFitCover(sp){
+    var im = sp._splImg; if (!im || sp.classList.contains('revealed')) return;
+    var r = sp.getBoundingClientRect();
+    sp.style.setProperty('--spl-size', im.naturalWidth <= r.width && im.naturalHeight <= r.height ? 'auto' : 'contain');
+  }
+  window.addEventListener('resize', function(){ document.querySelectorAll('.spoiler').forEach(splFitCover); });
   function bindSpoilers(){
     document.querySelectorAll('.spoiler').forEach(function(sp){
       if (sp.dataset.splBound) return; sp.dataset.splBound = '1';
-      function reveal(){ sp.classList.add('revealed'); }
+      var cm = /--spl-cover:\s*url\((['"]?)([^'")]+)\1\)/.exec(sp.getAttribute('style') || '');
+      if (cm) { var im = new Image(); im.onload = function(){ sp._splImg = im; splFitCover(sp); }; im.src = cm[2]; }
+      function reveal(){
+        if (sp.classList.contains('revealed')) return;
+        var enc = sp.getAttribute('data-spl'), box = sp.querySelector('.spoiler-content');
+        if (enc !== null && box) { var h = splDecode(enc); if (h !== null) box.innerHTML = h; }
+        sp.removeAttribute('data-spl');
+        sp.classList.add('revealed');
+        sp.removeAttribute('role'); sp.removeAttribute('tabindex'); sp.removeAttribute('aria-label');
+        bindFootnotes();   // сноски внутри открытого спойлера
+      }
       sp.addEventListener('click', reveal);
       sp.addEventListener('keydown', function(e){
+        if (e.target !== sp || sp.classList.contains('revealed')) return;   // Enter по ссылке внутри — не глушим
         if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); reveal(); }
       });
     });
@@ -787,6 +849,17 @@ body.legacy-active .viewbar{position:fixed;top:0;right:0;z-index:60;margin:0;
     sh.appendChild(legacyTpl.content.cloneNode(true));
     document.body.appendChild(legacyHost);
     runLegacyScripts(sh);                                          // оживить плеер/сноски
+    // Якорные ссылки (#оглавление, #сноски-туда-обратно, #top) внутри Shadow DOM нативно
+    // НЕ прокручивают: фрагмент резолвится в light-DOM, а цель — в шадоу. Перехватываем и
+    // скроллим вручную по sh.getElementById (пустой/несуществующий якорь, напр. #top → вверх).
+    sh.addEventListener('click', function(e){
+      var a = e.target && e.target.closest && e.target.closest('a[href^="#"]');
+      if (!a) return;
+      e.preventDefault();
+      var t = sh.getElementById(a.getAttribute('href').slice(1));
+      if (t) t.scrollIntoView();                                   // нативный мгновенный «прыжок», как в оригинале
+      else window.scrollTo(0, 0);                                  // #top / пустой якорь
+    });
     var vb = document.querySelector('.viewbar');                   // виджет вида — наружу .wrap,
     if (vb){ legacyVbHome = vb.parentNode; document.body.appendChild(vb); } // чтобы пережил display:none
     var yo = sh.querySelector('.ya-old');                          // фон старого body → на страницу
@@ -820,21 +893,17 @@ body.legacy-active .viewbar{position:fixed;top:0;right:0;z-index:60;margin:0;
     alignPoemsSoon();
   });
 
-  // Ф8′ ре-резолвинг вида. Настройки Admin (global design/width + правила по
-  // разделам/типам, с приоритетом per-article frontmatter) распространяются на
-  // ВСЕХ через ОДИН resolveDisplay (зеркало render.js). Залогинен → личные правила
-  // из worker KV (/api/settings); аноним → глобальный display.json (тот же файл,
-  // что коммитит Admin) → правки Admin доходят до анонимов В РАНТАЙМЕ, не только
-  // редирект «new/old». Запечённая build_views тема — лишь стартовый/no-JS дефолт:
-  // если совпадает с резолвом (обычный случай), apply() ничего не трогает (нет мигания).
+  // Ре-резолвинг вида. Вид сайта ОБЩИЙ для всех (per-user отменён): дизайн/ширина
+  // + правила по разделам/типам берём из глобального config/display.json (приоритет
+  // per-article frontmatter). Один resolveDisplay (зеркало render.js) для всех —
+  // правки админа доходят до читателей в рантайме. Запечённая build_views тема —
+  // стартовый/no-JS дефолт: совпал с резолвом (обычный случай) → apply() молчит (нет мигания).
   (function(){
     var body = document.body;
     var section = body.getAttribute('data-art-section') || '';
     var type    = body.getAttribute('data-art-type') || '';
     var fmTheme = body.getAttribute('data-fm-theme') || '';
     var fmWidth = body.getAttribute('data-fm-width') || '';
-    var worker  = (body.getAttribute('data-worker') || '').replace(/\/+$/, '');
-    var sess; try { sess = JSON.parse(localStorage.getItem('ya_session')||'null'); } catch(e){}
     function resolve(cfg){
       var g=(cfg&&cfg.global)||{}, rules=(cfg&&cfg.rules)||[], rd='', rw='';
       for (var i=0;i<rules.length;i++){ var m=rules[i]&&rules[i].match; if(!m) continue;
@@ -843,21 +912,49 @@ body.legacy-active .viewbar{position:fixed;top:0;right:0;z-index:60;margin:0;
       return { design:(fmTheme||rd||g.design||'A_editorial'),
                width:(fmWidth||rw||g.width||'wide') };
     }
+    // Резолвер мог дать дизайн, которого нет в селекте — типичный случай: design==="old",
+    // но у статьи нет архивного html, и опция «old» удалена выше. Тогда sel.value="old" стал бы
+    // "" → change-хендлер выставил бы href="../themes/.css" (404, статья без темы). Фолбэк:
+    // swiss, иначе первая доступная опция.
+    function pickDesign(want){
+      if (!sel || sel.querySelector('option[value="'+want+'"]')) return want;
+      if (sel.querySelector('option[value="swiss"]')) return 'swiss';
+      var first = sel.querySelector('option');
+      return first ? first.value : want;
+    }
     function apply(d){
-      if (sel && sel.value!==d.design){ sel.value=d.design; sel.dispatchEvent(new Event('change')); }
+      var want = pickDesign(d.design);
+      if (sel && sel.value!==want){ sel.value=want; sel.dispatchEvent(new Event('change')); }
       var w = /narrow|820/.test(d.width)?'narrow':'wide';
       if (wsel && wsel.value!==w){ wsel.value=w; wsel.dispatchEvent(new Event('change')); }
     }
-    // залогинен с воркером → личный KV; иначе (аноним) → общий display.json.
-    var src = (sess && sess.token && worker)
-      ? fetch(worker+'/api/settings',{headers:{Authorization:'Bearer '+sess.token}})
-      : fetch('../config/display.json',{cache:'no-cache'});
-    src.then(function(r){ return r.ok?r.json():null; })
+    // общий вид для всех → один источник config/display.json (его коммитит админка).
+    fetch('../config/display.json',{cache:'no-cache'})
+       .then(function(r){ return r.ok?r.json():null; })
        .then(function(cfg){ if(cfg) apply(resolve(cfg)); })
        .catch(function(){});
   })();
+
+  // Авто-скрытие закреплённой панели: вниз — прячем (уезжает вверх), вверх или у
+  // самого верха — показываем. Пороги ±4px гасят дрожание. requestAnimationFrame —
+  // не дёргаем layout на каждый scroll-эвент.
+  (function(){
+    var hdr = document.querySelector('header.breadcrumbs');
+    if (!hdr) return;
+    var lastY = window.pageYOffset || 0, ticking = false;
+    function upd(){
+      var y = window.pageYOffset || 0;
+      if (y <= 4) hdr.classList.remove('tn-tuck');               // у верха — всегда видна
+      else if (y > lastY + 4) hdr.classList.add('tn-tuck');      // вниз — прячем
+      else if (y < lastY - 4) hdr.classList.remove('tn-tuck');   // вверх — возвращаем
+      lastY = y; ticking = false;
+    }
+    window.addEventListener('scroll', function(){
+      if (!ticking){ ticking = true; requestAnimationFrame(upd); }
+    }, { passive: true });
+  })();
 })();
 </script>
-<script src="../ya-edit.js" defer></script>
+<script src="../ya-edit.js?v=20261127-04" defer></script>
 </body>
 </html>
