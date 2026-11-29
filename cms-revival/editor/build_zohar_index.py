@@ -1,4 +1,4 @@
-"""§2.2 enrich_zohar — пересобрать zohar_index.json из РЕПО zohar-sulam.
+"""§2.2 `archive/enrich_zohar.md` — пересобрать zohar_index.json из РЕПО zohar-sulam.
 
 Источник истины — готовый HTML соседнего репозитория `imyavel/zohar-sulam`
 (исходный пайплайн НЕ воскрешаем). На каждую главу:

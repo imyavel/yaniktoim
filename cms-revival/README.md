@@ -46,7 +46,6 @@ ZML/render.js — в утиль, а от CMS берём только Worker-ло
 
 | Папка | Что | Состояние |
 |---|---|---|
-| `plans/` | 4 роадмапа (см. ниже) | планы/история |
 | `zml3/` | **Спека ZML3 (`SPEC.md`) — КАНОН формата живого CMS (источник истины).** Опубликована в `yaniktoim/docs/zml/SPEC.md`; гайд → `docs/guide/rukovodstvo.pdf` | действующая, v2 |
 | `zml1/` | Спека ZML1 (`SPEC.md`) + demo — **исторический референс-вход, НЕ канон** (правки формата — в `zml3/`!) | легаси, v0.1 |
 | `editor/` | Inline-редактор браузера: `render.js` (ZML→HTML, Node+браузер), `inline.js` (✎ на странице), `data/` | рабочий код |
@@ -54,15 +53,16 @@ ZML/render.js — в утиль, а от CMS берём только Worker-ло
 | `config/` | `site.json` (workerUrl), `users.json`, `proper-nouns.txt` (CAPS→капитель) | настройки |
 
 `zml2/` (эксперимент ZML2 + темы-скины), `cms-superseded/` (ранний CMS на Python-сервере) и `design_review/`
-удалены 2026-11-27 — они в истории git.
+удалены 2026-11-27 — они в истории git. Роадмапы `plans/` (см. ниже) и заметки миграции `convert/*.md`
+перенесены в `archive/cms-revival/` (корень репо, 2026-11-29).
 
 ### Роадмапы (порядок чтения)
-1. `plans/roadmap_1_base_DONE.md` — база: рендер + Worker-логин. **Сделано.**
-2. `plans/roadmap_2_content-mgmt_PLAN.md` — **ключевой**: управление контентом и
+1. `archive/cms-revival/plans/roadmap_1_base_DONE.md` — база: рендер + Worker-логин. **Сделано.**
+2. `archive/cms-revival/plans/roadmap_2_content-mgmt_PLAN.md` — **ключевой**: управление контентом и
    структурой (фазы A–G, модель `structure.json`, архив, создание статей, роли).
    Это то, что возобновляем.
-3. `plans/roadmap_3_freeze.md` — решение о заморозке и развороте на прямую вёрстку.
-4. `plans/roadmap_designexp_zml2-themes_FROZEN.md` — ветка ZML2 (семантика + темы).
+3. `archive/cms-revival/plans/roadmap_3_freeze.md` — решение о заморозке и развороте на прямую вёрстку.
+4. `archive/cms-revival/plans/roadmap_designexp_zml2-themes_FROZEN.md` — ветка ZML2 (семантика + темы).
 
 ---
 
@@ -93,8 +93,8 @@ Node + free-аккаунт Cloudflare. `npm i -g wrangler` → `wrangler login` 
 ---
 
 ## Откуда что скопировано (канон-оригиналы)
-- `plans/roadmap_1..3` ← `yaniktoim/legacy/roadmap{,2,3}.md`
-- `plans/roadmap_designexp_*` ← `design-experiment/roadmap1.md`
+- `plans/roadmap_1..3` (ныне `archive/cms-revival/plans/`) ← `yaniktoim/legacy/roadmap{,2,3}.md`
+- `plans/roadmap_designexp_*` (ныне `archive/cms-revival/plans/`) ← `design-experiment/roadmap1.md`
 - `zml1/` ← `yaniktoim/legacy/_zml_spec/`
 - `zml2/` ← `design-experiment/` (целиком, минус `node_modules`)
 - `editor/` ← `yaniktoim/legacy/editor/`

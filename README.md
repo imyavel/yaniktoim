@@ -17,7 +17,7 @@ Cloudflare Worker.
 | Руководство автора (PDF, A4) | `docs/guide/rukovodstvo.pdf`, источник — `cms-revival/guide_build/guide.html` |
 | Темы оформления и их контракт | `cms-revival/themes/` (`THEME_CONTRACT.md`) |
 | Worker (вход, сохранение, коммит) | `cms-revival/worker/` (`README.md`) |
-| История решений («почему так») | `roadmap_cms.md`, `roadmap_cms_archive.md` |
+| История решений («почему так») | `archive/roadmap_cms.md`, `archive/roadmap_cms_archive.md` |
 
 ## Быстрые команды
 

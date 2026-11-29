@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Драйвер двупроходной адаптации томов «Розы Мира».
 Usage:  python roza_run.py pass1 01   |   python roza_run.py pass2 01
-CLAUDE.md на время проекта переименован (см. add_art_roza.md) — агенты чистые.
+CLAUDE.md на время проекта переименован (см. archive/add_art_roza.md) — агенты чистые.
 """
 import sys, os, re, json, time, subprocess
 from pathlib import Path
