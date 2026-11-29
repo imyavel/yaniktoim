@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Ф4 — HTML→ZML экстрактор, v2 (единый role-based walk; решение оператора 2026-06-12,
-вариант B аудита `audit_generalizability_001.md`).
+вариант B аудита `archive/cms-revival/convert/audit_generalizability_001.md`).
 
 Корпус свёрстан LLM с РАЗНЫМИ именами классов на статью, но единой СЕМАНТИКОЙ
 (convert_prompt_005). Принципы v2:

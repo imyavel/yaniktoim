@@ -5,7 +5,7 @@ add_artid_search.py — make each article findable in site search by its art-id.
 Problem: the art-id (e.g. #654, #03H, #22SA) lives only in section-index lists
 (`<span class="num">#654</span>`), never in the article page's own indexable
 body. So Pagefind never returns the *article* when you search its number — only
-the section listing (or noise). See roadmap_cms.md "Открытые задачи".
+the section listing (or noise). See archive/roadmap_cms.md "Открытые задачи".
 
 Fix: inject one visually-hidden, Pagefind-indexable token per article carrying
 its id, with a high search weight so the exact article ranks first. The token is

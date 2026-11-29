@@ -1,4 +1,4 @@
-"""Мини-конвертер enrich_zohar_changes.md → .html для удобного просмотра в браузере
+"""Мини-конвертер archive/enrich_zohar_changes.md → .html для удобного просмотра в браузере
 (ссылки на preview-серверы открываются в один клик). Узкий, под этот отчёт:
 заголовки/списки/таблицы/цитаты/инлайн-код/жирный/ссылки. Экранированные в таблице
 `\\|` корректно разэкранируются (markdown-таблицы требуют этого для литерального `|`)."""
@@ -89,7 +89,7 @@ hr{border:none;border-top:1px solid #eee;margin:1.5rem 0}"""
 
 
 def main() -> int:
-    src = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("enrich_zohar_changes.md")
+    src = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("archive/enrich_zohar_changes.md")
     dst = src.with_suffix(".html")
     body = convert(src.read_text(encoding="utf-8"))
     dst.write_text(
