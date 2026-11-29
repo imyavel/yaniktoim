@@ -6,7 +6,7 @@
 <link rel="apple-touch-icon" href="../img/favicon.png">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ГАРМОНИЯ С НАМЕРЕНИЕМ</title>
+<title>Гармония с Намерением</title>
 <meta name="description" content="Эссе о гармонии с Намерением: влюблённость, безмолвное знание и сопряжение воли воина с Духом в традиции конфронтологии.">
 <link rel="canonical" href="https://imyavel.github.io/yaniktoim/art/2AN.html">
 <meta property="og:title" content="ГАРМОНИЯ С НАМЕРЕНИЕМ">
@@ -31,8 +31,14 @@
 .spoiler:not(.revealed)::before{content:"";position:absolute;inset:-1px;border-radius:3px;
   background:var(--spl-cover,repeating-linear-gradient(45deg,#4a4a4a 0 7px,#2f2f2f 7px 14px));
   background-size:auto;animation:spl-shimmer 1.4s linear infinite;}
-.spoiler.revealed{cursor:auto;}
+.spoiler.revealed{cursor:auto;display:inline;}   /* открытый — обычный поток текста (многострочный с середины строки) */
 .spoiler:focus-visible{outline:2px solid currentColor;outline-offset:2px;}
+/* обложка-картинка [spl="x.gif"] — вписана целиком, без сдвига-блика (gif анимирует себя сам) */
+.spoiler[style*="--spl-cover"]:not(.revealed)::before{animation:none;
+  background:var(--spl-cover) center/var(--spl-size,contain) no-repeat,repeating-linear-gradient(45deg,#4a4a4a 0 7px,#2f2f2f 7px 14px);}
+/* картинка — в исходном размере (--spl-size:auto), а больше спойлера — целиком уменьшенная (contain); считает JS ниже */
+/* закрытый многострочный (стихи) — не выше экрана; по клику раскрывается на весь текст */
+.spoiler:not(.revealed):has(.spoiler-content br){max-height:85vh;overflow:hidden;}
 @keyframes spl-shimmer{from{background-position:0 0;}to{background-position:20px 0;}}
 @media (prefers-reduced-motion:reduce){.spoiler:not(.revealed)::before{animation:none;}}
 /* audio narration 🎧 by H1 — structural, theme-agnostic (themes may refine). */
@@ -70,6 +76,13 @@ h2 + .sec-sub, h2.subtitle + .sec-sub{margin-top:-.5em;}
   font-style:normal;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;
   scroll-margin-top:1.4rem;text-decoration:none;}
 .faw-l .faw-cap{font-style:inherit;}
+/* [img] — иллюстрация в теле (ZML3 §2.7): <figure class="zimg"> + опц. <figcaption>.
+   База через :where() (0-специфичность → тема перебивает, хотя <style> идёт после
+   <link> темы). Структурно: блок по центру, картинка не шире колонки, подпись мельче/
+   приглушённая. Темы могут уточнить рамку/тень/типографику подписи (как у img.cover). */
+:where(.zimg){margin:1.6rem auto;text-align:center;}
+:where(.zimg img){display:block;max-width:100%;height:auto;margin:0 auto;}
+:where(.zimg figcaption){margin-top:.5em;font-size:.86em;font-style:italic;opacity:.72;line-height:1.45;text-indent:0;text-align:center;}
 /* fn-ревью (2026-06-12) — структурная база новых конструкций; темы уточняют. */
 /* [^N] в H1: sup-маркер на глаз отличим от текста заголовка (THEME_CONTRACT). */
 h1#article-title sup{font-size:.42em;font-weight:400;line-height:0;letter-spacing:normal;vertical-align:super;}
@@ -139,9 +152,26 @@ details.music[open] .trk-play{transform:rotate(90deg);}
 /* viewbar — управление видом статьи (тема/ширина/оригинал/править).
    Сидит в одной строке с крошками (крошки слева, управление справа).
    Здесь только структура; типографика/цвета — у темы (.viewbar в THEME_CONTRACT). */
-header.breadcrumbs{display:flex;gap:1.2em;row-gap:.3em;align-items:baseline;flex-wrap:wrap;}
-/* крошки ВСЕГДА слева — перебиваем темы, центрирующие шапку (B_manuscript/ar_deco). */
-header.breadcrumbs .crumbs{flex:1 1 auto;text-align:left;}
+/* Шапка ZML-вида ЗАКРЕПЛЕНА вверху (sticky) — как панель в «оригинале». Фон/линия
+   берутся из переменных темы (--bg/--rule), поэтому работает на всех 5 темах.
+   Верхний отступ над панелью ВСЕГДА одинаков: обнуляем padding-top у .wrap (иначе у
+   верха страницы он добавлялся к собственному отступу панели, и зазор «прыгал» после
+   прокрутки), зазор задаёт только сама панель. */
+.wrap{padding-top:0;}
+header.breadcrumbs{display:flex;gap:1.2em;row-gap:.3em;align-items:center;flex-wrap:wrap;
+  position:sticky;top:0;z-index:50;background:var(--bg,#fff);padding-top:.55rem;
+  transition:transform .25s ease;}
+/* авто-скрытие: скролл вниз — панель уезжает вверх; вверх (или у самого верха) —
+   возвращается. Класс .tn-tuck вешает boot-скрипт по направлению прокрутки. */
+header.breadcrumbs.tn-tuck{transform:translateY(-115%);}
+/* Иконочная навигация СЛЕВА (Главная/Раздел/Назад/Вперёд) — перебиваем темы,
+   центрирующие шапку (B_manuscript/ar_deco): flex-grow толкает .viewbar вправо. */
+header.breadcrumbs .topnav{display:inline-flex;align-items:center;gap:.15em;flex:1 1 auto;text-align:left;}
+.tn-ico{display:inline-flex;align-items:center;justify-content:center;width:34px;height:30px;
+  border-radius:6px;color:inherit;text-decoration:none;border-bottom:none;}
+.tn-ico svg{width:18px;height:18px;display:block;}
+.tn-ico:hover{background:color-mix(in srgb,currentColor 14%,transparent);}
+.tn-ico[hidden]{display:none;}
 .viewbar{display:flex;gap:1.1em;row-gap:.3em;align-items:center;flex-wrap:wrap;
   font-size:.78rem;margin:0 0 0 auto;}
 .viewbar label{display:inline-flex;gap:.35em;align-items:center;white-space:nowrap;}
@@ -172,7 +202,12 @@ body.legacy-active .viewbar{position:fixed;top:0;right:0;z-index:60;margin:0;
 <span class="pf-artid" data-pagefind-weight="10" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">Артикль №2AN</span>
 <div class="wrap w-wide">
 <header class="breadcrumbs">
-<span class="crumbs"><a href="../index.html">Главная</a><span class="sep">›</span><a href="../confront/index.html">Конфронтология Духа</a></span>
+<nav class="topnav" aria-label="Навигация">
+  <a class="tn-ico" href="../index.html" title="Главная" aria-label="Главная"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-5h4v5"/></svg></a>
+  <a class="tn-ico tn-section" href="../confront/index.html" title="Раздел: Конфронтология Духа" aria-label="Раздел: Конфронтология Духа"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="9" y1="6" x2="20" y2="6"/><line x1="9" y1="12" x2="20" y2="12"/><line x1="9" y1="18" x2="20" y2="18"/><line x1="4" y1="6" x2="4.01" y2="6"/><line x1="4" y1="12" x2="4.01" y2="12"/><line x1="4" y1="18" x2="4.01" y2="18"/></svg></a>
+  <a class="tn-ico tn-prev" href="273A.html"  title="Предыдущая статья" aria-label="Предыдущая статья"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></a>
+  <a class="tn-ico tn-next" href="2BSA.html"  title="Следующая статья" aria-label="Следующая статья"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></a>
+</nav>
 <nav class="viewbar" aria-label="Вид статьи">
   <label>Тема
     <select id="zml-theme">
@@ -199,14 +234,14 @@ body.legacy-active .viewbar{position:fixed;top:0;right:0;z-index:60;margin:0;
 <p class="byline">Элиягу Бар Малей · #2AN · 2022-10-23 · Источник: <a href="https://proza.ru/2022/10/23/1497" target="_blank" rel="noopener">proza.ru/2022/10/23/1497</a></p>
 <article>
 
-<p>Внутренний Огонь, он же — Свет Мудрости и Жизни (Ор Хохма — каб. ивр.), он же — Высший Бесконечный Свет Духовной Половой Любви Мужчины и Женщины «этого Мира», есть ничто иное, как результат «безмолвного знания» человека, опосредованного прямым контактом с ним Намерения того, в кого он влюблен.<sup id="cite_ref-1"><a href="#cite_note-1">[1]</a></sup></p>
+<p>Внутренний Огонь, он же — Свет Мудрости и Жизни (Ор Хохма — каб. ивр.), он же — Высший Бесконечный Свет Духовной Половой Любви Мужчины и Женщины «этого Мира», есть не что иное, как результат «безмолвного знания» человека, опосредованного прямым контактом с ним Намерения того, в кого он влюблен.<sup id="cite_ref-1"><a href="#cite_note-1">[1]</a></sup></p>
 
 <p>В этом «раскрытии» есть два имеющих для нас особое значение момента:</p>
 
 <ol class="num">
-<li>Влюбленность (т.е. любовь, основой которой является чувство трепета и трепетное отношение к объекту любви, которое вполне может являться предметом осознанной и преднамеренной «культивации» человеком, а не только «результатом слепой судьбы», хотя и является, подобно Знанию<sup id="cite_ref-2"><a href="#cite_note-2">[2]</a></sup>, похожим на «пребывание под ливнем из крупиц золотой Пыли, которая захватывает воина, наполняет его до краев и также моментально проходит»), являющаяся существенным «условием» достижения того состояния, когда «безмолвное Знание» приходит к человеку описываемым образом, т.е., по сути, тем способом, которым Намерение предоставляет самому человеку «ключи» от Своего использования «по собственному желанию»<sup id="cite_ref-4"><a href="#cite_note-4">[4]</a></sup>, т.е. позволяет гармонировать с Ним<sup id="cite_ref-3"><a href="#cite_note-3">[3]</a></sup>, — является «состоянием сознания» или «образом действия» или «намерением» самого человека, а не «того, в кого он влюблен, или кто в него влюблен», что исключает напрашивающиеся здесь спекуляции рассудка на тему «любит-не любит». Только сам человек решает, любит он или не любит (точнее, не «человек», а «воин», поскольку средний человек этого мира как раз ничего не решает, а Само Намерение все решает за него и без его осознанного участия, то есть даже без желания проявлять таковое участие, что принципиально важно, поскольку Намерение действует полностью осознанно, и Ему в этом «сотрудничестве» остается «принципиально важно» желание самого человека его производить по любви, а не «потому что так завещали Папа Карло и Дед Хуан»).</li>
+<li>Влюбленность (т.е. любовь, основой которой является чувство трепета и трепетное отношение к объекту любви, которое вполне может являться предметом осознанной и преднамеренной «культивации» человеком, а не только «результатом слепой судьбы», хотя и является, подобно Знанию<sup id="cite_ref-2"><a href="#cite_note-2">[2]</a></sup>, похожим на «пребывание под ливнем из крупиц золотой Пыли, которая захватывает воина, наполняет его до краев и также моментально проходит»), являющаяся существенным «условием» достижения того состояния, когда «безмолвное Знание» приходит к человеку описываемым образом, т.е., по сути, тем способом, которым Намерение предоставляет самому человеку «ключи» от Своего использования «по собственному желанию»<sup id="cite_ref-5"><a href="#cite_note-5">[5]</a></sup>, т.е. позволяет гармонировать с Ним<sup id="cite_ref-4"><a href="#cite_note-4">[4]</a></sup>, — является «состоянием сознания» или «образом действия» или «намерением» самого человека, а не «того, в кого он влюблен, или кто в него влюблен», что исключает напрашивающиеся здесь спекуляции рассудка на тему «любит-не любит». Только сам человек решает, любит он или не любит (точнее, не «человек», а «воин»<sup id="cite_ref-6"><a href="#cite_note-6">[6]</a></sup>, поскольку средний человек этого мира как раз ничего не решает, а Само Намерение все решает за него и без его осознанного участия, то есть даже без желания проявлять таковое участие, что принципиально важно, поскольку Намерение действует полностью осознанно, и Ему в этом «сотрудничестве» остается «принципиально важно» желание самого человека его производить по любви, а не «потому что так завещали Папа Карло и Дед Хуан»).</li>
 <li>Одновременно с вышеизложенным «обстоятельством», описываемое состояние опосредуется не «контактом намерения человека» с тем, в кого он влюблен, а контактом с ним Намерения того, в кого он влюблен, т.е. напрямую «зависит» и производится чем-то, неподвластным и неподконтрольным человеку, являясь, в определенном смысле, «неведомым» до момента своего происхождения, которое вводит это «неведомое» в «известное» посредством «безмолвного Знания», которое, как известно, сообщает человеку «энергетический факт», о некотором положении дел в Реальном Мире, при происхождении которого «человеческие соглашения не учитываются». Вместе с предшествующим пунктом, данное обстоятельство создает «вокруг» обсуждаемого «контакта» нечто наподобие «особой замкнутой области», изолированной как от «мира разума», так и от «мира воли», т.е. чего-то, что человек как воин и маг может самостоятельно контролировать и производить. Но здесь происходит особый процесс, являющийся «протоколом сопряжения» воли воина и Намерения Духа в единое действие, в котором, когда это «сопряжение» произойдет и станет «энергетическим фактом» посредством «безмолвного знания», будет невозможно разделить и различить между волей человека и Намерением Духа в принципе, поскольку они, в опосредуемом этим событием контексте чувственного восприятия человека «здесь и сейчас», становятся одним и тем же явлением.</li>
-<li>Наиболее важным в «онтологическом» смысле, т.е. в отношении влияния «новой информации» о смысле и содержании данной области «Пути Человека Знания», на образ мысли, отношения, намерения и целеполагания человека (мага и воина) на самого себя, свой Путь, и окружающий Мир, в общем и целом, я считаю тот «малозаметный» (но от этого играющий не менее важную роль в общем процессе), факт (сложно назвать его «чисто» энергетическим, равно как и «чисто» средне-человеческим, это нечто среднее, если можно так выразиться, поскольку так оно и есть, как бы это человеку и воину не казалось странным и «бессмысленным» по началу, то есть до того, как он сам лично опосредует его истинность и смысл личным «магическим опытом восприятия со сдвинутой точкой сборки») — Не смотря на то, что именно Намерение Духа, являющееся наиболее абстрактным из всех абстрактных явлений во Вселенной, производит Свой контакт с человеком и воином, «опосредуя» этим реальность его чувственного восприятия «здесь и сейчас», в котором, в частности, может присутствовать состояние «Мира Счастья, где между вещами нет различия», а может наборот, мира серой и безблагодарной действительности «повседневного мира», — в данной форме, в которой обсуждаемое явление происходит с человеком, присутствует обязательная, и необходимая в общем случае со всеми и всегда, как Правило (поскольку это и есть самое что ни на есть Правило Орла, его Суть и сердцевина, все остальное, что касается построения Групп, передачи «линии» по наследству, и т.д. — это все внешние «облачения» и вторичные явления и аспекты, опосредованные именно этим «стержневым» явлением, которое называется Внутренний Огонь, которое является сутью Жизнь, Сознания и Восприятия в принципе, какими бы они ни были, и в чем бы ни заключались, из чего следовали и чему способствовали), — «конкретная», т.е. человеческая, «ступень», то есть человек, конкретный живой человек, в которого/в которую человек «воин» и «маг» влюблен, что называется «всем сердцем, всей душой и всем своим существом». То, что «воин не беспокоится о том, кого или что он любит, а просто любит», не отменяет Силы и масштабности данного явления (Духовной Половой «Любви к ближнему, как к самому себе», говоря языком каббалистов) в жизни и реальности «воина и мага» «здесь и сейчас», а скорее в точности наоборот, благодаря непринужденности и ответственности за свои поступки, состояния, действия и решения, эта Сила в Любви мага и воина появляется и умножается на порядки, по сравнению с теми состояниями, которые были ему знакомы как человеку этого Мира, к которому «влюбленность» приходит исключительно как стихийное бедствие, чаще всего с разрушительными для всего его здания «рациональной непрерывной разумной личности» неуправляемыми последствиями.</li>
+<li>Наиболее важным в «онтологическом» смысле, т.е. в отношении влияния «новой информации» о смысле и содержании данной области «Пути Человека Знания», на образ мысли, отношения, намерения и целеполагания человека (мага и воина) на самого себя, свой Путь, и окружающий Мир, в общем и целом, я считаю тот «малозаметный» (но от этого играющий не менее важную роль в общем процессе), факт (сложно назвать его «чисто» энергетическим, равно как и «чисто» средне-человеческим, это нечто среднее, если можно так выразиться, поскольку так оно и есть, как бы это человеку и воину ни казалось странным и «бессмысленным» поначалу, то есть до того, как он сам лично опосредует его истинность и смысл личным «магическим опытом восприятия со сдвинутой точкой сборки») — Несмотря на то, что именно Намерение Духа, являющееся наиболее абстрактным из всех абстрактных явлений во Вселенной, производит Свой контакт с человеком и воином, «опосредуя» этим реальность его чувственного восприятия «здесь и сейчас», в котором, в частности, может присутствовать состояние «Мира Счастья, где между вещами нет различия», а может наоборот, мира серой и безблагодарной действительности «повседневного мира», — в данной форме, в которой обсуждаемое явление происходит с человеком, присутствует обязательная, и необходимая в общем случае со всеми и всегда, как Правило (поскольку это и есть самое что ни на есть Правило Орла, его Суть и сердцевина, все остальное, что касается построения Групп, передачи «линии» по наследству, и т.д. — это все внешние «облачения» и вторичные явления и аспекты, опосредованные именно этим «стержневым» явлением, которое называется Внутренний Огонь, которое является сутью Жизнь, Сознания и Восприятия в принципе, какими бы они ни были, и в чем бы ни заключались, из чего следовали и чему способствовали), — «конкретная», т.е. человеческая, «ступень», то есть человек, конкретный живой человек, в которого/в которую человек «воин» и «маг» влюблен, что называется «всем сердцем, всей душой и всем своим существом». То, что «воин не беспокоится о том, кого или что он любит, а просто любит»<sup id="cite_ref-3"><a href="#cite_note-3">[3]</a></sup>, не отменяет Силы и масштабности данного явления (Духовной Половой «Любви к ближнему, как к самому себе», говоря языком каббалистов) в жизни и реальности «воина и мага» «здесь и сейчас», а скорее в точности наоборот, благодаря непринужденности и ответственности за свои поступки, состояния, действия и решения, эта Сила в Любви мага и воина появляется и умножается на порядки, по сравнению с теми состояниями, которые были ему знакомы как человеку этого Мира, к которому «влюбленность» приходит исключительно как стихийное бедствие, чаще всего с разрушительными для всего его здания «рациональной непрерывной разумной личности» неуправляемыми последствиями.</li>
 </ol>
 
 <p>Интересно?</p>
@@ -217,10 +252,12 @@ body.legacy-active .viewbar{position:fixed;top:0;right:0;z-index:60;margin:0;
 
 <h2 id="notes">Примечания <a class="back-to-toc" href="#article-title" title="К началу статьи">↑</a></h2>
 <ol class="notes">
-<li id="cite_note-1" value="1"><a class="backref" href="#cite_ref-1" title="Вернуться к месту в тексте">↑</a> КК: «Безмолвное знание — это не что иное, как прямой контакт с Намерением.»</li>
-<li id="cite_note-2" value="2"><a class="backref" href="#cite_ref-2" title="Вернуться к месту в тексте">↑</a> КК: «Знание — это наиболее пугающая вещь, особенно для воина. Но если воин однажды принимает пугающую природу знания, то он отбрасывает саму возможность ужасаться. Знание для воина является чем-то таким, что приходит сразу, поглощает его и проходит... Знание приходит, летя, как крупицы золотой пыли, той самой пыльцы, которая покрывает крылья бабочек. Так что для воина знание похоже на ливень, на пребывание под дождем из крупиц темно-золотой пыли.»</li>
-<li id="cite_note-3" value="3"><a class="backref" href="#cite_ref-3" title="Вернуться к месту в тексте">↑</a> Книга Зоар: «Творец вложил силу речи Своей в уста праведников, как сказано: „«Ты — народ Мой!» — для того, чтобы сотрудничать со Мной. Так же как Я создал небо и землю речением Своим, как сказано: «Словом Творца небеса созданы», так же и вы“ — так же и праведники создадут небо силой речения своего.», Со Мной ты в сотрудничестве, том 1, п. 61</li>
-<li id="cite_note-4" value="4"><a class="backref" href="#cite_ref-4" title="Вернуться к месту в тексте">↑</a> Шесть Объясняющих Предположений: «Третий путь, которым мы находим намерение, наиболее редкий и сложный из трех; это происходит, когда намерение позволяет нам гармонировать с ним. Дон Хуан описал это состояние как реальный момент Силы: кульминация всех усилий в поиске безупречности на протяжении всей своей жизни. Только величайшие воины достигают этого, и пока они находятся в этом состоянии, намерение позволяет им использовать себя по их желанию. Это выглядит так, как будто намерение фокусируется в них, трансформируя их в чистую силу без предвзятых мнений и предубеждений. Видящие называют это состояние „Намерением Второго Кольца Силы“, или „Волей“.» неопубликованная глава из Дара Орла, п. 4 <a href="http://lib.ru/KASTANEDA/kast6bis.txt" target="_blank" rel="noopener">http://lib.ru/KASTANEDA/kast6bis.txt</a></li>
+<li id="cite_note-1" value="1"><a class="backref" href="#cite_ref-1" title="Вернуться к месту в тексте">↑</a> Карлос Кастанеда (КК): «Безмолвное знание — это не что иное, как прямой контакт с Намерением.», <a href="https://www.booksite.ru/fulltext/0/001/001/258/11.htm" target="_blank" rel="noopener">Колесо Времени</a></li>
+<li id="cite_note-2" value="2"><a class="backref" href="#cite_ref-2" title="Вернуться к месту в тексте">↑</a> КК: «Знание — это наиболее пугающая вещь, особенно для воина. Но если воин однажды принимает пугающую природу знания, то он отбрасывает саму возможность ужасаться. Знание для воина является чем-то таким, что приходит сразу, поглощает его и проходит... Знание приходит, летя, как крупицы золотой пыли, той самой пыльцы, которая покрывает крылья бабочек. Так что для воина знание похоже на ливень, на пребывание под дождем из крупиц темно-золотой пыли.», там же</li>
+<li id="cite_note-3" value="3"><a class="backref" href="#cite_ref-3" title="Вернуться к месту в тексте">↑</a> КК: "Обычный  человек слишком озабочен тем, чтобы любить людей, и тем, чтобы его любили. Воин любит, и все. Он любит всех,  кто ему  нравится,  и  все,  что ему по душе, но он использует свою контролируемую глупость, чтобы не  беспокоиться  об  этом.  Что полностью  противоположно тому, чем занимается обычный человек. Любить людей или быть любимым ими - это еще далеко не все, что доступно человеку.", там же</li>
+<li id="cite_note-4" value="4"><a class="backref" href="#cite_ref-4" title="Вернуться к месту в тексте">↑</a> Книга Зоар: «Творец вложил силу речи Своей в уста праведников, как сказано: „«Ты — народ Мой!» — для того, чтобы сотрудничать со Мной. Так же как Я создал небо и землю речением Своим, как сказано: «Словом Творца небеса созданы», так же и вы“ — так же и праведники создадут небо силой речения своего.», Со Мной ты в сотрудничестве, том 1, п. 61</li>
+<li id="cite_note-5" value="5"><a class="backref" href="#cite_ref-5" title="Вернуться к месту в тексте">↑</a> Шесть Объясняющих Предположений: «Третий путь, которым мы находим намерение, наиболее редкий и сложный из трех; это происходит, когда намерение позволяет нам гармонировать с ним. Дон Хуан описал это состояние как реальный момент Силы: кульминация всех усилий в поиске безупречности на протяжении всей своей жизни. Только величайшие воины достигают этого, и пока они находятся в этом состоянии, намерение позволяет им использовать себя по их желанию. Это выглядит так, как будто намерение фокусируется в них, трансформируя их в чистую силу без предвзятых мнений и предубеждений. Видящие называют это состояние „Намерением Второго Кольца Силы“, или „Волей“.» неопубликованная глава из Дара Орла, п. 4 <a href="http://lib.ru/KASTANEDA/kast6bis.txt" target="_blank" rel="noopener">http://lib.ru/KASTANEDA/kast6bis.txt</a></li>
+<li id="cite_note-6" value="6"><a class="backref" href="#cite_ref-6" title="Вернуться к месту в тексте">↑</a> См. также: <a class="internal" href="185A.html">22 Буквы Кли Средней Линии</a></li>
 </ol>
 </article>
 
@@ -230,7 +267,7 @@ body.legacy-active .viewbar{position:fixed;top:0;right:0;z-index:60;margin:0;
 </nav>
 
 <footer class="footer">
-<p class="editinfo">Редакция: Иван Иванович</p>
+<p class="editinfo">Редакция: Nipna</p>
 <p class="attrib">Адаптировано Claude Opus 4.8 от Anthropic и Элиягу Бар Малей.</p>
 <p class="license">Текст доступен на условиях <a href="https://creativecommons.org/licenses/by/4.0/deed.ru" rel="license">Creative Commons Attribution 4.0 (CC BY 4.0)</a> — при указании автора (Элиягу Бар Малей) и ссылки на этот сайт.</p>
 </footer>
@@ -732,12 +769,39 @@ document.querySelectorAll('.track').forEach(function(tr){
       a.addEventListener('blur',  scheduleHide);
     });
   }
+  // [spl]: содержимое лежит base64(UTF-8) в data-spl (не индексируется поисковиками);
+  // по клику / Enter / Space раскодируем, вставляем вместо заглушки и снимаем обложку.
+  function splDecode(b){
+    try {
+      var bin = atob(b), u = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+      return new TextDecoder('utf-8').decode(u);
+    } catch(e){ return null; }
+  }
+  // Обложка-картинка спойлера: в исходном размере, если помещается; иначе — целиком уменьшенная.
+  function splFitCover(sp){
+    var im = sp._splImg; if (!im || sp.classList.contains('revealed')) return;
+    var r = sp.getBoundingClientRect();
+    sp.style.setProperty('--spl-size', im.naturalWidth <= r.width && im.naturalHeight <= r.height ? 'auto' : 'contain');
+  }
+  window.addEventListener('resize', function(){ document.querySelectorAll('.spoiler').forEach(splFitCover); });
   function bindSpoilers(){
     document.querySelectorAll('.spoiler').forEach(function(sp){
       if (sp.dataset.splBound) return; sp.dataset.splBound = '1';
-      function reveal(){ sp.classList.add('revealed'); }
+      var cm = /--spl-cover:\s*url\((['"]?)([^'")]+)\1\)/.exec(sp.getAttribute('style') || '');
+      if (cm) { var im = new Image(); im.onload = function(){ sp._splImg = im; splFitCover(sp); }; im.src = cm[2]; }
+      function reveal(){
+        if (sp.classList.contains('revealed')) return;
+        var enc = sp.getAttribute('data-spl'), box = sp.querySelector('.spoiler-content');
+        if (enc !== null && box) { var h = splDecode(enc); if (h !== null) box.innerHTML = h; }
+        sp.removeAttribute('data-spl');
+        sp.classList.add('revealed');
+        sp.removeAttribute('role'); sp.removeAttribute('tabindex'); sp.removeAttribute('aria-label');
+        bindFootnotes();   // сноски внутри открытого спойлера
+      }
       sp.addEventListener('click', reveal);
       sp.addEventListener('keydown', function(e){
+        if (e.target !== sp || sp.classList.contains('revealed')) return;   // Enter по ссылке внутри — не глушим
         if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); reveal(); }
       });
     });
@@ -820,6 +884,17 @@ document.querySelectorAll('.track').forEach(function(tr){
     sh.appendChild(legacyTpl.content.cloneNode(true));
     document.body.appendChild(legacyHost);
     runLegacyScripts(sh);                                          // оживить плеер/сноски
+    // Якорные ссылки (#оглавление, #сноски-туда-обратно, #top) внутри Shadow DOM нативно
+    // НЕ прокручивают: фрагмент резолвится в light-DOM, а цель — в шадоу. Перехватываем и
+    // скроллим вручную по sh.getElementById (пустой/несуществующий якорь, напр. #top → вверх).
+    sh.addEventListener('click', function(e){
+      var a = e.target && e.target.closest && e.target.closest('a[href^="#"]');
+      if (!a) return;
+      e.preventDefault();
+      var t = sh.getElementById(a.getAttribute('href').slice(1));
+      if (t) t.scrollIntoView();                                   // нативный мгновенный «прыжок», как в оригинале
+      else window.scrollTo(0, 0);                                  // #top / пустой якорь
+    });
     var vb = document.querySelector('.viewbar');                   // виджет вида — наружу .wrap,
     if (vb){ legacyVbHome = vb.parentNode; document.body.appendChild(vb); } // чтобы пережил display:none
     var yo = sh.querySelector('.ya-old');                          // фон старого body → на страницу
@@ -853,21 +928,17 @@ document.querySelectorAll('.track').forEach(function(tr){
     alignPoemsSoon();
   });
 
-  // Ф8′ ре-резолвинг вида. Настройки Admin (global design/width + правила по
-  // разделам/типам, с приоритетом per-article frontmatter) распространяются на
-  // ВСЕХ через ОДИН resolveDisplay (зеркало render.js). Залогинен → личные правила
-  // из worker KV (/api/settings); аноним → глобальный display.json (тот же файл,
-  // что коммитит Admin) → правки Admin доходят до анонимов В РАНТАЙМЕ, не только
-  // редирект «new/old». Запечённая build_views тема — лишь стартовый/no-JS дефолт:
-  // если совпадает с резолвом (обычный случай), apply() ничего не трогает (нет мигания).
+  // Ре-резолвинг вида. Вид сайта ОБЩИЙ для всех (per-user отменён): дизайн/ширина
+  // + правила по разделам/типам берём из глобального config/display.json (приоритет
+  // per-article frontmatter). Один resolveDisplay (зеркало render.js) для всех —
+  // правки админа доходят до читателей в рантайме. Запечённая build_views тема —
+  // стартовый/no-JS дефолт: совпал с резолвом (обычный случай) → apply() молчит (нет мигания).
   (function(){
     var body = document.body;
     var section = body.getAttribute('data-art-section') || '';
     var type    = body.getAttribute('data-art-type') || '';
     var fmTheme = body.getAttribute('data-fm-theme') || '';
     var fmWidth = body.getAttribute('data-fm-width') || '';
-    var worker  = (body.getAttribute('data-worker') || '').replace(/\/+$/, '');
-    var sess; try { sess = JSON.parse(localStorage.getItem('ya_session')||'null'); } catch(e){}
     function resolve(cfg){
       var g=(cfg&&cfg.global)||{}, rules=(cfg&&cfg.rules)||[], rd='', rw='';
       for (var i=0;i<rules.length;i++){ var m=rules[i]&&rules[i].match; if(!m) continue;
@@ -876,21 +947,49 @@ document.querySelectorAll('.track').forEach(function(tr){
       return { design:(fmTheme||rd||g.design||'A_editorial'),
                width:(fmWidth||rw||g.width||'wide') };
     }
+    // Резолвер мог дать дизайн, которого нет в селекте — типичный случай: design==="old",
+    // но у статьи нет архивного html, и опция «old» удалена выше. Тогда sel.value="old" стал бы
+    // "" → change-хендлер выставил бы href="../themes/.css" (404, статья без темы). Фолбэк:
+    // swiss, иначе первая доступная опция.
+    function pickDesign(want){
+      if (!sel || sel.querySelector('option[value="'+want+'"]')) return want;
+      if (sel.querySelector('option[value="swiss"]')) return 'swiss';
+      var first = sel.querySelector('option');
+      return first ? first.value : want;
+    }
     function apply(d){
-      if (sel && sel.value!==d.design){ sel.value=d.design; sel.dispatchEvent(new Event('change')); }
+      var want = pickDesign(d.design);
+      if (sel && sel.value!==want){ sel.value=want; sel.dispatchEvent(new Event('change')); }
       var w = /narrow|820/.test(d.width)?'narrow':'wide';
       if (wsel && wsel.value!==w){ wsel.value=w; wsel.dispatchEvent(new Event('change')); }
     }
-    // залогинен с воркером → личный KV; иначе (аноним) → общий display.json.
-    var src = (sess && sess.token && worker)
-      ? fetch(worker+'/api/settings',{headers:{Authorization:'Bearer '+sess.token}})
-      : fetch('../config/display.json',{cache:'no-cache'});
-    src.then(function(r){ return r.ok?r.json():null; })
+    // общий вид для всех → один источник config/display.json (его коммитит админка).
+    fetch('../config/display.json',{cache:'no-cache'})
+       .then(function(r){ return r.ok?r.json():null; })
        .then(function(cfg){ if(cfg) apply(resolve(cfg)); })
        .catch(function(){});
   })();
+
+  // Авто-скрытие закреплённой панели: вниз — прячем (уезжает вверх), вверх или у
+  // самого верха — показываем. Пороги ±4px гасят дрожание. requestAnimationFrame —
+  // не дёргаем layout на каждый scroll-эвент.
+  (function(){
+    var hdr = document.querySelector('header.breadcrumbs');
+    if (!hdr) return;
+    var lastY = window.pageYOffset || 0, ticking = false;
+    function upd(){
+      var y = window.pageYOffset || 0;
+      if (y <= 4) hdr.classList.remove('tn-tuck');               // у верха — всегда видна
+      else if (y > lastY + 4) hdr.classList.add('tn-tuck');      // вниз — прячем
+      else if (y < lastY - 4) hdr.classList.remove('tn-tuck');   // вверх — возвращаем
+      lastY = y; ticking = false;
+    }
+    window.addEventListener('scroll', function(){
+      if (!ticking){ ticking = true; requestAnimationFrame(upd); }
+    }, { passive: true });
+  })();
 })();
 </script>
-<script src="../ya-edit.js" defer></script>
+<script src="../ya-edit.js?v=20261127-04" defer></script>
 </body>
 </html>
