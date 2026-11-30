@@ -508,10 +508,11 @@ function resolveExternal(s) {
 // {term|текст} / {leit|текст} — optional inline hook for a term / leitmotif
 // (ZML3 C10 = ZML2 Q13). The theme colours it or ignores it. Runs after the
 // zohar pass ({chapter|N} takes digits only, so no clash) and before links.
+// {b|текст} — авторский жирный (2026-12-01, 6BUA «Иван Иванович»): <b>, не тема.
 function resolveTermLeit(s) {
   return s.replace(
-    /\{(term|leit)\|([^}\n]+)\}/g,
-    (_, kind, inner) => `<span class="${kind}">${inner}</span>`,
+    /\{(term|leit|b)\|([^}\n]+)\}/g,
+    (_, kind, inner) => kind === "b" ? `<b>${inner}</b>` : `<span class="${kind}">${inner}</span>`,
   );
 }
 
