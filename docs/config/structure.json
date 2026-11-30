@@ -2201,6 +2201,12 @@
       "status": "published",
       "title": "Sad but true",
       "date": "2023-01-01"
+    },
+    {
+      "art": "6BU",
+      "section": "cyberson",
+      "order": 22,
+      "status": "published"
     }
   ]
 }
