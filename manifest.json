@@ -44,7 +44,7 @@
     "date_chosen": "2021-08-04",
     "date_source": "url",
     "number": "003",
-    "section_order": 11,
+    "section_order": 12,
     "art": "184A"
   },
   {
@@ -108,7 +108,7 @@
     "date_chosen": "2020-04-18",
     "date_source": "text",
     "number": "007",
-    "section_order": 20,
+    "section_order": 21,
     "art": "04I"
   },
   {
@@ -140,7 +140,7 @@
     "date_chosen": "2020-07-01",
     "date_source": "text",
     "number": "009",
-    "section_order": 82,
+    "section_order": 81,
     "art": "071"
   },
   {
@@ -508,7 +508,7 @@
     "date_chosen": "2021-02-15",
     "date_source": "text",
     "number": "032",
-    "section_order": 78,
+    "section_order": 77,
     "art": "12FA"
   },
   {
@@ -1116,7 +1116,7 @@
     "date_chosen": "2021-07-13",
     "date_source": "text",
     "number": "070",
-    "section_order": 81,
+    "section_order": 80,
     "art": "17DA"
   },
   {
@@ -1164,7 +1164,7 @@
     "date_chosen": "2021-07-21",
     "date_source": "text",
     "number": "073",
-    "section_order": 15,
+    "section_order": 16,
     "art": "17L"
   },
   {
@@ -1468,7 +1468,7 @@
     "date_chosen": "2021-08-13",
     "date_source": "text",
     "number": "092",
-    "section_order": 21,
+    "section_order": 22,
     "art": "18D"
   },
   {
@@ -1484,7 +1484,7 @@
     "date_chosen": "2021-08-14",
     "date_source": "url",
     "number": "093",
-    "section_order": 19,
+    "section_order": 20,
     "art": "18E"
   },
   {
@@ -1676,7 +1676,7 @@
     "date_chosen": "2021-09-01",
     "date_source": "text",
     "number": "105",
-    "section_order": 80,
+    "section_order": 79,
     "art": "191"
   },
   {
@@ -1804,7 +1804,7 @@
     "date_chosen": "2021-11-10",
     "date_source": "text",
     "number": "113",
-    "section_order": 24,
+    "section_order": 25,
     "art": "1BA"
   },
   {
@@ -1820,7 +1820,7 @@
     "date_chosen": "2021-10-29",
     "date_source": "text",
     "number": "114",
-    "section_order": 22,
+    "section_order": 23,
     "art": "1ATA"
   },
   {
@@ -1948,7 +1948,7 @@
     "date_chosen": "2021-11-05",
     "date_source": "text",
     "number": "122",
-    "section_order": 10,
+    "section_order": 11,
     "art": "1B5"
   },
   {
@@ -2028,7 +2028,7 @@
     "date_chosen": "2021-11-18",
     "date_source": "text",
     "number": "127",
-    "section_order": 83,
+    "section_order": 82,
     "art": "1BI"
   },
   {
@@ -2300,7 +2300,7 @@
     "date_chosen": "2021-12-18",
     "date_source": "url",
     "number": "144",
-    "section_order": 79,
+    "section_order": 78,
     "art": "1CIA"
   },
   {
@@ -2412,7 +2412,7 @@
     "date_chosen": "2022-01-05",
     "date_source": "url",
     "number": "151",
-    "section_order": 13,
+    "section_order": 14,
     "art": "215"
   },
   {
@@ -2764,7 +2764,7 @@
     "date_chosen": "2022-04-03",
     "date_source": "url",
     "number": "173",
-    "section_order": 18,
+    "section_order": 19,
     "art": "243"
   },
   {
@@ -3084,7 +3084,7 @@
     "date_chosen": "2021-10-17",
     "date_source": "text",
     "number": "193",
-    "section_order": 23,
+    "section_order": 24,
     "art": "1AH"
   },
   {
@@ -3116,7 +3116,7 @@
     "date_chosen": "2022-06-06",
     "date_source": "text",
     "number": "195",
-    "section_order": 8,
+    "section_order": 9,
     "art": "266"
   },
   {
@@ -3372,7 +3372,7 @@
     "date_chosen": "2022-08-22",
     "date_source": "text",
     "number": "211",
-    "section_order": 17,
+    "section_order": 18,
     "art": "28MA"
   },
   {
@@ -3404,7 +3404,7 @@
     "date_chosen": "2022-09-09",
     "date_source": "text",
     "number": "213",
-    "section_order": 16,
+    "section_order": 17,
     "art": "299"
   },
   {
@@ -3628,7 +3628,7 @@
     "date_chosen": "2022-11-03",
     "date_source": "url",
     "number": "227",
-    "section_order": 12,
+    "section_order": 13,
     "art": "2B3"
   },
   {
@@ -3884,7 +3884,7 @@
     "date_chosen": "2008-04-26",
     "date_source": "override",
     "number": "243",
-    "section_order": 8,
+    "section_order": 9,
     "art": "O4Q"
   },
   {
@@ -4060,7 +4060,7 @@
     "date_chosen": "2023-02-02",
     "date_source": "url",
     "number": "254",
-    "section_order": 2,
+    "section_order": 3,
     "art": "322"
   },
   {
@@ -4348,7 +4348,7 @@
     "date_chosen": "2023-03-09",
     "date_source": "url",
     "number": "272",
-    "section_order": 5,
+    "section_order": 6,
     "art": "339"
   },
   {
@@ -4444,7 +4444,7 @@
     "date_chosen": "2023-04-01",
     "date_source": "text",
     "number": "278",
-    "section_order": 25,
+    "section_order": 26,
     "art": "341"
   },
   {
@@ -4476,7 +4476,7 @@
     "date_chosen": "2023-04-01",
     "date_source": "url",
     "number": "280",
-    "section_order": 3,
+    "section_order": 4,
     "art": "341B"
   },
   {
@@ -4540,7 +4540,7 @@
     "date_chosen": "2023-04-26",
     "date_source": "url",
     "number": "284",
-    "section_order": 9,
+    "section_order": 10,
     "art": "34Q"
   },
   {
@@ -4572,7 +4572,7 @@
     "date_chosen": "2023-04-29",
     "date_source": "url",
     "number": "286",
-    "section_order": 4,
+    "section_order": 5,
     "art": "34T"
   },
   {
@@ -4652,7 +4652,7 @@
     "date_chosen": "2023-05-07",
     "date_source": "url",
     "number": "291",
-    "section_order": 6,
+    "section_order": 7,
     "art": "357"
   },
   {
@@ -4668,7 +4668,7 @@
     "date_chosen": "2023-05-11",
     "date_source": "url",
     "number": "292",
-    "section_order": 7,
+    "section_order": 8,
     "art": "35B"
   },
   {
@@ -5052,7 +5052,7 @@
     "date_chosen": "2024-03-27",
     "date_source": "url",
     "number": "316",
-    "section_order": 14,
+    "section_order": 15,
     "art": "43R"
   },
   {
@@ -5372,7 +5372,7 @@
     "date_chosen": "2025-05-20",
     "date_source": "url",
     "number": "336",
-    "section_order": 26,
+    "section_order": 35,
     "art": "55K"
   },
   {
@@ -5673,7 +5673,7 @@
     "title": "Дочь Ночи (чистовик)",
     "date_chosen": "2026-11-30",
     "url": "",
-    "section_order": 9,
+    "section_order": 8,
     "number": "356",
     "img": "6BUA.jpg",
     "stem": "2026_11_30_6BUA",
