@@ -108,7 +108,8 @@ def build():
         rec = {
             "art": r["art"],
             "section": sec,
-            "order": r.get("section_order", 9999),
+            # section_order = null у архивных (синк render.js) → в конец, без TypeError в sort
+            "order": r["section_order"] if isinstance(r.get("section_order"), int) else 9999,
             "status": "published",
         }
         if r["art"] in ov:

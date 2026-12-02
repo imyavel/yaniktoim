@@ -1132,7 +1132,7 @@
     "date_chosen": "2021-07-13",
     "date_source": "text",
     "number": "071",
-    "section_order": 77,
+    "section_order": null,
     "art": "17DB"
   },
   {
@@ -5678,5 +5678,41 @@
     "img": "6BUA.jpg",
     "stem": "2026_11_30_6BUA",
     "date_source": "manual"
+  },
+  {
+    "art": "38K",
+    "section": "dabudet",
+    "title": "Мудрец - младенец - Мудрец",
+    "date_chosen": "2023-08-20",
+    "url": "",
+    "section_order": 53,
+    "number": "357",
+    "img": "38K.jpg",
+    "stem": "2023_08_20_38K",
+    "date_source": "structure"
+  },
+  {
+    "art": "6A9",
+    "section": "cyberson",
+    "title": "Зима Человечества",
+    "date_chosen": "2026-10-03",
+    "url": "",
+    "section_order": 21,
+    "number": "358",
+    "img": null,
+    "stem": "2026_10_03_6A9",
+    "date_source": "structure"
+  },
+  {
+    "art": "6BR",
+    "section": "dreamon",
+    "title": "Sad but true",
+    "date_chosen": "2023-01-01",
+    "url": "",
+    "section_order": 2,
+    "number": "359",
+    "img": "6BR.jpg",
+    "stem": "2023_01_01_6BR",
+    "date_source": "structure"
   }
 ]
