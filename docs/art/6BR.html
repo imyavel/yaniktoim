@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="../img/favicon.png">
+<link rel="apple-touch-icon" href="../img/favicon.png">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sad but true</title>
+<meta name="description" content="Данный текст стиха доступен для просмотра на оригинальном сайте">
+<link rel="canonical" href="https://imyavel.github.io/yaniktoim/art/6BR.html">
+<meta property="og:title" content="Sad but true">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://imyavel.github.io/yaniktoim/art/6BR.html">
+<meta property="og:description" content="Данный текст стиха доступен для просмотра на оригинальном сайте">
+<meta property="og:site_name" content="Путь Восходящей Звезды">
+<meta property="og:locale" content="ru_RU">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Sad but true">
+<meta name="twitter:description" content="Данный текст стиха доступен для просмотра на оригинальном сайте">
+<meta property="og:image" content="https://imyavel.github.io/yaniktoim/img/6BR.jpg?v=8654da0c">
+<meta name="twitter:image" content="https://imyavel.github.io/yaniktoim/img/6BR.jpg?v=8654da0c">
+<link id="theme-css" rel="stylesheet" href="../themes/swiss.css?v=20260620-01">
+<style id="spl-base">
+/* Column width — ORTHOGONAL to theme (Ф1 set: ~820 narrow / ~1080 wide). */
+.wrap.w-narrow{max-width:820px;}
+.wrap.w-wide{max-width:1080px;}
+/* [spl] spoiler — structural, theme-agnostic. Themes may tune --spl-cover. */
+.spoiler{position:relative;display:inline-block;cursor:pointer;border-radius:3px;vertical-align:baseline;}
+.spoiler:not(.revealed) .spoiler-content{visibility:hidden;}
+.spoiler:not(.revealed)::before{content:"";position:absolute;inset:-1px;border-radius:3px;
+  background:var(--spl-cover,repeating-linear-gradient(45deg,#4a4a4a 0 7px,#2f2f2f 7px 14px));
+  background-size:auto;animation:spl-shimmer 1.4s linear infinite;}
+.spoiler.revealed{cursor:auto;display:inline;}   /* открытый — обычный поток текста (многострочный с середины строки) */
+.spoiler:focus-visible{outline:2px solid currentColor;outline-offset:2px;}
+/* обложка-картинка [spl="x.gif"] — вписана целиком, без сдвига-блика (gif анимирует себя сам) */
+.spoiler[style*="--spl-cover"]:not(.revealed)::before{animation:none;
+  background:var(--spl-cover) center/var(--spl-size,contain) no-repeat,repeating-linear-gradient(45deg,#4a4a4a 0 7px,#2f2f2f 7px 14px);}
+/* картинка — в исходном размере (--spl-size:auto), а больше спойлера — целиком уменьшенная (contain); считает JS ниже */
+/* закрытый многострочный (стихи) — не выше экрана; по клику раскрывается на весь текст */
+.spoiler:not(.revealed):has(.spoiler-content br){max-height:85vh;overflow:hidden;}
+@keyframes spl-shimmer{from{background-position:0 0;}to{background-position:20px 0;}}
+@media (prefers-reduced-motion:reduce){.spoiler:not(.revealed)::before{animation:none;}}
+/* audio narration 🎧 by H1 — structural, theme-agnostic (themes may refine). */
+.audio-link{font-size:.62em;vertical-align:middle;margin-left:.4em;text-decoration:none;white-space:nowrap;}
+/* [subsec] section subtitle — base (themes refine): muted italic, tight to ## heading. */
+.sec-sub{margin:.15em 0 1.3em;font-style:italic;font-size:.95em;opacity:.7;line-height:1.45;text-indent:0;text-align:left;}
+h2 + .sec-sub, h2.subtitle + .sec-sub{margin-top:-.5em;}
+/* [meta] metadata card (proza-шапка) — base через :where() (0-специфичность → любое правило темы перебивает, хотя <style> идёт после <link> темы). */
+:where(.meta){margin:1.4em auto .6em;max-width:560px;padding:.85em 1.2em;background:var(--panel,rgba(128,128,128,.06));border:1px solid var(--rule,#ddd);border-left:4px solid var(--accent2,var(--accent,#999));border-radius:3px;line-height:1.5;color:var(--muted,inherit);text-indent:0;}
+:where(.meta b){color:var(--ink,inherit);font-weight:600;}
+:where(.meta .epi){display:block;margin-top:.5em;padding-top:.5em;border-top:1px dashed var(--rule,#ddd);font-style:italic;color:var(--accent,inherit);}
+/* [faw] free-associative writing — стихи, записанные прозой. Строки-сегменты «|»
+   → .faw-l.a/.b с чередованием стиля (границы строк видны на глаз). Режим (монолит
+   display:inline — swiss/editorial/cyberpunk · построчно display:block — manuscript/
+   ar_deco) и чередование задаёт ТЕМА. База — только отступ блока и нулевой-специфичности
+   фолбэк построчно через :where() (любое правило темы его перебивает; стиль <style> идёт
+   ПОСЛЕ <link> темы, поэтому обычное `.faw-l` затёрло бы тему — отсюда :where). */
+.faw{margin:1.5rem 0;}
+/* Абзацы внутри [faw] (безымянный [fp]): каждый — блок .faw-p, между ними отступ. Виден и
+   в монолитных темах (между блоками), и в построчных. Внутри .faw-p строки идут по теме. */
+.faw .faw-p + .faw-p{margin-top:1.1em;}
+:where(.faw-l){display:block;}
+/* [faw sta=N] зазор-строфа: пустая строка после каждых N строк. Верт. margin к inline
+   не применяется → в монолите параметр игнорируется (как и задумано). */
+:where(.faw-l.faw-se){margin-bottom:1em;}
+/* Капитализация первой буквы строки (.faw-cap) — фича ПОСТРОЧНЫХ тем (manuscript/ar_deco):
+   там строки начинаются с заглавной, как в стихах. Монолитные темы .faw-cap НЕ трогают —
+   текст течёт прозой в авторском регистре. См. THEME_CONTRACT. */
+/* [fp] маркер нумерованного пункта внутри [faw] (§2.5): инлайн-бейдж — строку НЕ рвёт (стих
+   течёт сквозь пункты), может стоять в середине строки; даёт якорь для TOC. Не наследует
+   курсив/регистр чередования. Базовый вид (тема может уточнить через --accent). */
+.faw-pt{display:inline-block;font-family:ui-sans-serif,system-ui,sans-serif;font-weight:700;
+  font-size:.62em;line-height:1.5;vertical-align:.16em;color:var(--accent,#777);
+  border:1px solid currentColor;border-radius:.5em;padding:0 .42em;margin:0 .45em 0 .1em;
+  font-style:normal;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;
+  scroll-margin-top:1.4rem;text-decoration:none;}
+.faw-l .faw-cap{font-style:inherit;}
+/* [img] — иллюстрация в теле (ZML3 §2.7): <figure class="zimg"> + опц. <figcaption>.
+   База через :where() (0-специфичность → тема перебивает, хотя <style> идёт после
+   <link> темы). Структурно: блок по центру, картинка не шире колонки, подпись мельче/
+   приглушённая. Темы могут уточнить рамку/тень/типографику подписи (как у img.cover). */
+:where(.zimg){margin:1.6rem auto;text-align:center;}
+:where(.zimg img){display:block;max-width:100%;height:auto;margin:0 auto;}
+:where(.zimg figcaption){margin-top:.5em;font-size:.86em;font-style:italic;opacity:.72;line-height:1.45;text-indent:0;text-align:center;}
+/* fn-ревью (2026-06-12) — структурная база новых конструкций; темы уточняют. */
+/* [^N] в H1: sup-маркер на глаз отличим от текста заголовка (THEME_CONTRACT). */
+h1#article-title sup{font-size:.42em;font-weight:400;line-height:0;letter-spacing:normal;vertical-align:super;}
+/* [line kind=tags|dateline] — служебная роль-строка; буквицы тем её пропускают. */
+p.line{font-size:.88em;opacity:.72;letter-spacing:.02em;text-indent:0;}
+/* [ul] — маркированный список; значок через --marker → li::marker. */
+ul.ul{margin:1em 0;padding-left:1.6em;}
+ul.ul li::marker{content:var(--marker, initial);}
+/* [num] со скобко-стилем «1)» (авторские номера держит li[value]). */
+ol.num.num-paren li::marker{content:counter(list-item) ") ";}
+/* [epi kind=dedi] — посвящение. */
+article .epigraph.dedication, article .epilogue.dedication{text-align:right;font-style:italic;}
+/* TOC: вложенный 2-й уровень (###). */
+details.article-toc ol ol{margin:.15em 0 .15em 1.1em;}
+/* [toc nonum]: заголовки сами нумерованы (1 / 1.1 / 1.1.1) → гасим авто-числа <ol>
+   (две класса-метки → перебивает per-theme `.article-toc ol{padding-left}` по специфичности) */
+details.article-toc.nonum ol{list-style:none; padding-left:0;}
+details.article-toc.nonum ol ol{margin-left:1.1em;}
+/* [sig] подпись / [cry] возглас (ZML3 C11) — base, themes refine. */
+.sig{text-align:right;font-style:italic;margin:1.4rem 0;}
+.cry{text-align:center;font-weight:700;letter-spacing:.05em;margin:1.6rem 0;}
+/* глифы (C13) + inline term/leit (C10) — base no-op-ish; themes colour or ignore. */
+.glyph{white-space:nowrap;}
+.term{text-decoration:underline dotted;text-underline-offset:3px;}
+.leit{font-style:italic;}
+/* музыка Б2: inter-track заметка (1AQA «Слушать вместе…») — base, themes refine. */
+.music-note{text-align:center;font-style:italic;opacity:.72;font-size:.92em;
+  margin:.2rem 0 .5rem;}
+/* музыка-плашка (канон оригинала): ▶ N) **Название** — *Автор* — название жирным,
+   автор обычным-курсивом, ► играбел-индикатор (крутится при раскрытии). Специфичность
+   `.music-group .title …` перебивает курсив `.title` темы. */
+.music-group .trk-play{display:inline-block;font-size:.82em;opacity:.65;margin-right:.1em;
+  transition:transform .18s ease;}
+details.music[open] .trk-play{transform:rotate(90deg);}
+.music-group .title .trk-num{opacity:.55;font-style:normal;font-variant-numeric:tabular-nums;}
+.music-group .title .trk-ttl{font-weight:600;font-style:normal;}
+.music-group .title .trk-sep{opacity:.5;font-weight:400;}
+.music-group .title .trk-art{font-weight:400;font-style:italic;opacity:.78;}
+/* трек-строка = flex: текст слева ВО ВСЕХ темах (перебивает theme text-align:center
+   у B_manuscript/ar_deco — флекс-айтемы паковка слева), динамик-mute прижат вправо
+   (2026-06-18). */
+.music-group details.music>summary,.music-group .music-noplayer>.summary{
+  display:flex; align-items:center; flex-wrap:wrap; gap:.12em; text-align:left;}
+.music-group .title{min-width:0;}
+/* кнопка-динамик (mute рекламы YouTube) — справа на строчке */
+.music-group .trk-mute{margin-left:auto; flex:0 0 auto; align-self:center;
+  cursor:pointer; opacity:.5; color:inherit; line-height:0; padding:.1em .2em;
+  border-radius:4px; transition:opacity .15s,color .15s;
+  -webkit-tap-highlight-color:transparent;}
+.music-group .trk-mute:hover,.music-group .trk-mute:focus-visible{opacity:1; outline:none;}
+.music-group .trk-mute svg{width:1.2em; height:1.2em; display:block;}
+.music-group .trk-mute .spk-slash{display:none;}
+.music-group .trk-mute[aria-pressed="true"]{opacity:.95; color:var(--accent,currentColor);}
+.music-group .trk-mute[aria-pressed="true"] .spk-wave{display:none;}
+.music-group .trk-mute[aria-pressed="true"] .spk-slash{display:inline;}
+/* [dlg] форум-стиль (№2, по образцу форума ccastaneda.ru): пост-в-рамке + метка
+   спикера small-caps. base — themes refine (--accent2 = акцент темы). */
+.dialog .post{border-left:3px solid var(--accent2,currentColor);
+  background:color-mix(in srgb, currentColor 4%, transparent);
+  padding:.55rem .95rem;margin:.7rem 0;border-radius:0 4px 4px 0;}
+.dialog .post-by{display:block;font-variant:small-caps;letter-spacing:.05em;
+  font-weight:700;font-style:normal;font-size:.9em;color:var(--accent2,inherit);
+  opacity:.95;margin-bottom:.25em;}
+.dialog .post-text{display:block;}
+.dialog .post-text + .post-text{margin-top:.55em;}/* многоабзацная реплика */
+.dialog .dlg-line{margin:.45rem 0;}
+/* viewbar — управление видом статьи (тема/ширина/оригинал/править).
+   Сидит в одной строке с крошками (крошки слева, управление справа).
+   Здесь только структура; типографика/цвета — у темы (.viewbar в THEME_CONTRACT). */
+/* Шапка ZML-вида ЗАКРЕПЛЕНА вверху (sticky) — как панель в «оригинале». Фон/линия
+   берутся из переменных темы (--bg/--rule), поэтому работает на всех 5 темах.
+   Верхний отступ над панелью ВСЕГДА одинаков: обнуляем padding-top у .wrap (иначе у
+   верха страницы он добавлялся к собственному отступу панели, и зазор «прыгал» после
+   прокрутки), зазор задаёт только сама панель. */
+.wrap{padding-top:0;}
+header.breadcrumbs{display:flex;gap:1.2em;row-gap:.3em;align-items:center;flex-wrap:wrap;
+  position:sticky;top:0;z-index:50;background:var(--bg,#fff);padding-top:.55rem;
+  transition:transform .25s ease;}
+/* авто-скрытие: скролл вниз — панель уезжает вверх; вверх (или у самого верха) —
+   возвращается. Класс .tn-tuck вешает boot-скрипт по направлению прокрутки. */
+header.breadcrumbs.tn-tuck{transform:translateY(-115%);}
+/* Иконочная навигация СЛЕВА (Главная/Раздел/Назад/Вперёд) — перебиваем темы,
+   центрирующие шапку (B_manuscript/ar_deco): flex-grow толкает .viewbar вправо. */
+header.breadcrumbs .topnav{display:inline-flex;align-items:center;gap:.15em;flex:1 1 auto;text-align:left;}
+.tn-ico{display:inline-flex;align-items:center;justify-content:center;width:34px;height:30px;
+  border-radius:6px;color:inherit;text-decoration:none;border-bottom:none;}
+.tn-ico svg{width:18px;height:18px;display:block;}
+.tn-ico:hover{background:color-mix(in srgb,currentColor 14%,transparent);}
+.tn-ico[hidden]{display:none;}
+.viewbar{display:flex;gap:1.1em;row-gap:.3em;align-items:center;flex-wrap:wrap;
+  font-size:.78rem;margin:0 0 0 auto;}
+.viewbar label{display:inline-flex;gap:.35em;align-items:center;white-space:nowrap;}
+.viewbar select{font:inherit;color:inherit;background:transparent;border:none;
+  border-bottom:1px solid currentColor;padding:0 1px 1px;cursor:pointer;}
+.viewbar select option{color:#222;background:#fff;}
+.viewbar a{text-decoration:none;white-space:nowrap;}
+.viewbar .vb-edit{font:inherit;color:inherit;background:none;border:none;padding:0;white-space:nowrap;}
+.viewbar .vb-edit:disabled{opacity:.45;cursor:default;}
+/* по умолчанию кнопка СКРЫТА (hidden в разметке) — аноним/не-редактор её не видят;
+   ya-edit.js снимает hidden только у editor/admin. Явное правило перебивает темы. */
+.viewbar .vb-edit[hidden]{display:none;}
+/* «old» (6-й дизайн) — архивный рендер занимает страницу целиком, как до унификации:
+   host — на всю ширину окна, поэтому .ya-old и его .wrap{width:66%} считаются от вьюпорта
+   (а не от темовой .wrap max-1080). Тему .wrap прячем, виджет вида плавает поверх. */
+#legacy-host{display:block;width:100%;}
+body.legacy-active > .wrap{display:none;}
+body.legacy-active .viewbar{position:fixed;top:0;right:0;z-index:60;margin:0;
+  padding:.45rem .7rem;background:rgba(250,250,250,.92);border:1px solid var(--rule,#ddd);
+  border-top:0;border-right:0;border-bottom-left-radius:6px;}
+</style>
+</head>
+<body class="article-page" data-art="6BR" data-theme="swiss"
+  data-art-section="dreamon" data-art-type="verse"
+  data-fm-theme="" data-fm-width="" data-worker="https://yaniktoim-auth.imyavel.workers.dev">
+<!-- Поиск по арт-id: скрытый weighted токен (tools/add_artid_search.py) — теперь в самом
+     ZML-рендере NNN.html (раньше жил в старом html). «654/03H/№182» ранжирует статью первой. -->
+<span class="pf-artid" data-pagefind-weight="10" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">Артикль №6BR</span>
+<div class="wrap w-wide">
+<header class="breadcrumbs">
+<nav class="topnav" aria-label="Навигация">
+  <a class="tn-ico" href="../index.html" title="Главная" aria-label="Главная"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-5h4v5"/></svg></a>
+  <a class="tn-ico tn-section" href="../dreamon/index.html" title="Раздел: Мечтай!!" aria-label="Раздел: Мечтай!!"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="9" y1="6" x2="20" y2="6"/><line x1="9" y1="12" x2="20" y2="12"/><line x1="9" y1="18" x2="20" y2="18"/><line x1="4" y1="6" x2="4.01" y2="6"/><line x1="4" y1="12" x2="4.01" y2="12"/><line x1="4" y1="18" x2="4.01" y2="18"/></svg></a>
+  <a class="tn-ico tn-prev" href="336.html"  title="Предыдущая статья" aria-label="Предыдущая статья"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></a>
+  <a class="tn-ico tn-next" href="322.html"  title="Следующая статья" aria-label="Следующая статья"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></a>
+</nav>
+<nav class="viewbar" aria-label="Вид статьи">
+  <label>Тема
+    <select id="zml-theme">
+      <option value="A_editorial">editorial</option>
+      <option value="B_manuscript">manuscript</option>
+      <option value="cyberpunk">cyberpunk</option>
+      <option value="swiss">swiss</option>
+      <option value="ar_deco">ar-deco</option>
+      <option value="old">оригинал (старый)</option>
+    </select>
+  </label>
+  <label>Ширина
+    <select id="zml-width">
+      <option value="wide">широкая</option>
+      <option value="narrow">узкая</option>
+    </select>
+  </label>
+  <button class="vb-edit" type="button" hidden disabled aria-disabled="true" title="Доступно редакторам после входа">✎ Править</button>
+</nav>
+</header>
+<img class="cover" src="../img/6BR.jpg?v=8654da0c" alt="Sad but true">
+
+<h1 id="article-title">Sad but true</h1>
+<p class="byline">Элиягу Бар Малей · #6BR · 2023-01-01</p>
+<article>
+
+<p>ВНИМАНИЕ<br>
+Текст содержит грубую ненормативную лексику</p>
+
+<p>Серия ДОБРАЯ РЕЧЬ</p>
+
+<div class="music-group" data-label="Музыка под настроение">
+<details class="music"><summary><span class="label">Музыка под настроение:</span><span class="trk-play">▶</span> <span class="title"><span class="trk-ttl">Sad, but true</span> <span class="trk-sep">—</span> <span class="trk-art">Metallica</span></span><a class="ext" href="https://youtu.be/A8MO7fkZc5o" target="_blank" rel="noopener" title="Открыть на YouTube">↗</a><span class="trk-mute" role="button" tabindex="0" aria-pressed="false" aria-label="Заглушить звук" title="Заглушить звук (реклама YouTube)"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="spk-cone" fill="currentColor" d="M4 9v6h4l5 4V5L8 9H4z"/><g class="spk-wave" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M16.4 8.6a5 5 0 0 1 0 6.8"/><path d="M18.8 6.2a8.5 8.5 0 0 1 0 11.6"/></g><line class="spk-slash" x1="3.4" y1="3.4" x2="20.6" y2="20.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span></summary><div class="player"><iframe data-src="https://www.youtube.com/embed/A8MO7fkZc5o?enablejsapi=1" title="YouTube video player" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div></details>
+</div>
+
+<p><span class="spoiler" tabindex="0" role="button" aria-label="Спойлер — нажмите, чтобы открыть" data-spl="PGRpdiBjbGFzcz0iemF1ZCIgcm9sZT0iZ3JvdXAiIGFyaWEtbGFiZWw9ItCQ0YPQtNC40L4iPgo8ZGl2IGNsYXNzPSJ6YXVkLWl0ZW0iIGRhdGEtc3JjPSIuLi9hdWRpby82QlJfMS5vZ2ciIGRhdGEtZHVyPSIzNTgiPjxidXR0b24gY2xhc3M9InphdWQtYnRuIiB0eXBlPSJidXR0b24iIGFyaWEtbGFiZWw9ItCh0LvRg9GI0LDRgtGMOiDQkNCy0YLQvtGA0YHQutC+0LUg0L/RgNC+0YfRgtC10L3QuNC1Ij48c3ZnIGNsYXNzPSJ6YXVkLWktcGxheSIgdmlld0JveD0iMCAwIDI0IDI0IiBhcmlhLWhpZGRlbj0idHJ1ZSI+PHBhdGggZmlsbD0iY3VycmVudENvbG9yIiBkPSJNOC41IDUuMnYxMy42TDE5LjUgMTJ6Ii8+PC9zdmc+PHN2ZyBjbGFzcz0iemF1ZC1pLXBhdXNlIiB2aWV3Qm94PSIwIDAgMjQgMjQiIGFyaWEtaGlkZGVuPSJ0cnVlIj48cGF0aCBmaWxsPSJjdXJyZW50Q29sb3IiIGQ9Ik03IDVoMy42djE0SDd6bTYuNCAwSDE3djE0aC0zLjZ6Ii8+PC9zdmc+PC9idXR0b24+PGRpdiBjbGFzcz0iemF1ZC1ib2R5Ij48ZGl2IGNsYXNzPSJ6YXVkLWNhcCI+0JDQstGC0L7RgNGB0LrQvtC1INC/0YDQvtGH0YLQtdC90LjQtTwvZGl2PjxkaXYgY2xhc3M9InphdWQtd2F2ZSIgcm9sZT0ic2xpZGVyIiB0YWJpbmRleD0iMCIgYXJpYS1sYWJlbD0i0J/QvtC30LjRhtC40Y86INCQ0LLRgtC+0YDRgdC60L7QtSDQv9GA0L7Rh9GC0LXQvdC40LUiIGFyaWEtdmFsdWVtaW49IjAiIGFyaWEtdmFsdWVtYXg9IjM1OCIgYXJpYS12YWx1ZW5vdz0iMCI+PC9kaXY+PC9kaXY+PHNwYW4gY2xhc3M9InphdWQtdGltZSI+NTo1ODwvc3Bhbj48bm9zY3JpcHQ+PGF1ZGlvIGNvbnRyb2xzIHByZWxvYWQ9Im5vbmUiIHNyYz0iLi4vYXVkaW8vNkJSXzEub2dnIj48L2F1ZGlvPjwvbm9zY3JpcHQ+PC9kaXY+CjwvZGl2Pjxicj7QlNC+0YfQutGDINCh0L7QvdGOINGPINC80L7Rjjxicj7QoNCw0YHQv9GA0LjQvdGG0LXRgdGB0L7Rh9C60YMg0LrRgNCw0YHRg9C70Y48YnI+0JIg0LLQsNC90L3QvtC5INC80Ysg0L3QsNC/0L7Qu9C90YPRjjxicj7QmtCw0Log0LLRgdC1INC00LXRgtC4INC00LXQu9Cw0YLRjCDQu9GO0LHRj9GCPGJyPjxicj7QndCw0LHRgNCw0LvQuCDQstC+0LTRiywg0Lgg0L/QtdC90Ys8YnI+0JIg0LLQvtC00YMg0LLQu9C40LvQuCDRgdC/0LXRhtC40LDQu9GM0L3QvtC5Ljxicj7QodC+0L3QtdGH0LrQtSDRiNC10YHRgtGMINC70LXRgiDRgSDRgNC+0LbQtNC10L3RjNGPPGJyPtCQINC60YPQv9Cw0LXQvNGB0Y8g0LzRiyDRgtCw0Log0LLQvtGCPGJyPjxicj7QktC80LXRgdGC0LUgLSDQvdC1INC40Lct0LfQsCDQv9GA0L7QsdC70LXQvNGLPGJyPtCSINGC0L7QvCwg0YfRgtC+0LHRiyDQtdC5INGB0LDQvNC+0Lkg0LzRi9GC0YzRgdGPPGJyPtCg0LDQt9GD0LzQtdC10YLRgdGPLCDQsCDQstC80LXRgdGC0LU8YnI+0J/QvtGC0L7QvNGDINGH0YLQviDQu9GO0LHQuNC8INCx0YvRgtGMINC80Ys8YnI+PGJyPtCQINC+0YHQvtCx0LXQvdC90L4gLSDQsiDRgtC+0Lwg0LzQtdGB0YLQtSw8YnI+0JPQtNC1INCx0YvRgtGMINC80L7QttC90L4g0LHQtdC3INC+0LTQtdC20LTRiy48YnI+0J3QsNC8INGB0LzQvtGC0YDQtdGC0Ywg0Lgg0YLRgNC+0LPQsNGC0Ywg0YLQtdC70L48YnI+0J3RgNCw0LLQuNGC0YHRjyDQtNGA0YPQsyDQtNGA0YPQttC60Lgg0LHRi9GB0YLRgNC+Ljxicj48YnI+0J/RgNC+0YHRgtC+INC60L7Qs9C00LAg0L3QtdGCINC+0LTQtdC20LTRizxicj7QotC+INC+0LHRidCw0Y7RgtGB0Y8g0LLRgdC1INC70Y7QtNC4PGJyPtCa0YLQviDQvdC1INGB0LrQvtCy0LDQvSDQs9C90LXRgtC+0Lwg0LLQtdGC0L48YnI+0JPQu9GD0L/Ri9GFINGBINC00LXRgtGB0YLQstCwINCyINGN0YLQvtC8INC80LjRgNC1IC08YnI+PGJyPtCR0L7Qu9C10LUg0YDQsNGB0LrRgNC10L/QvtGJ0LXQvdC90L48YnI+0Jgg0LXRgdGC0LXRgdGC0LLQtdC90L3QviDQv9GA0Lgg0Y3RgtC+0LwuPGJyPtCd0YMg0YLQsNC6INCy0L7Rgiwg0Lgg0Y8g0Lgg0KHQvtC90Y88YnI+0J/QviDQtNCy0LUg0YHRgtC+0YDQvtC90Ysg0YHQuNC00LXQu9C4PGJyPjxicj7QktCw0L3QvdC+0LksINCz0LTQtSDQvtC90LAgLSDQv9GA0LjQvdGG0LXRgdGB0LA8YnI+0J/Qu9Cw0LLQsNGO0YnQsNGPINC/0L7QtCDQv9C10L3QvtC5Ljxicj7QkCDRjyDQv9GA0L7RgdGC0L4g0YDRj9C00L7QvCDRgSDQvdC10Y48YnI+0KDQsNC00L7RgdGC0L3Ri9C5LCDRgNC+0YIg0LTQviDRg9GI0LXQuSDQstC10YHRjCAtPGJyPjxicj7Qn9C+0YLQvtC80YMg0YfRgtC+INGA0YPQutGDINC00LXRgNC20LjRgjxicj7QnNC+0Y4g0KHQvtC90LXRh9C60LAsINC4INGPINC10LkuPGJyPtCf0L7RgtC+0LzRgyDRh9GC0L4g0LXQuSDRgdGH0LDRgdGC0LvQuNCy0L4uPGJyPtCf0L7RgtC+0LzRgyDRh9GC0L4g0LTQtdC90Ywg0L3QsNGIINC60LDQttC00YvQuSAtPGJyPjxicj7Qn9GA0LDQt9C00L3QuNC6INCW0LjQt9C90Lgg0LIg0KHQutCw0LfQutC1INCc0LjRgNCwLjxicj7Qn9C+0YLQvtC80YMg0YfRgtC+INGPINC4INCh0L7QvdGPPGJyPtCb0Y7QsdC40Lwg0LTRgNGD0LMg0LTRgNGD0LPQsCDRgNC10LDQu9GM0L3Qvi48YnI+0JIg0YHQsNC80L7QvCDRgdCw0LzQvtC8INC00LXQu9C1INC70Y7QsdC40LwsPGJyPjxicj7QkCDQvdC1INC00LXQu9Cw0LXQvCDQstC40LQg0YLQsNC50L3Qvjxicj7QlNC10LvQsNGPINGH0YLQvi3RgtC+INC00YDRg9Cz0L7QtS48YnI+0JjQu9C4INGB0LDQvNC4INCx0Ysg0L3QtSDQt9C90LDQu9C4LDxicj7Qp9GC0L4g0YLQsNC60L7QtSDQu9GO0LHQvtCy0Ywg0YLQvtGH0L3Qvi48YnI+PGJyPtCd0L4g0LzRiyDQt9C90LDQtdC8INGC0L7Rh9C90L4g0Y3RgtC+Ljxicj7Qm9GO0LHQvtCy0Ywg0Y3RgtC+INC60L7Qs9C00LAg0LHQu9C40LfQutC+PGJyPtCU0LLQsCDQu9GO0LHQuNC80YvRhSDRh9C10LvQvtCy0LXQutCwLjxicj7QmCDQtNC70Y8g0Y3RgtC+0LPQviDQuNGFINC/0LjRgdGM0LrQuDxicj48YnI+0JLQvNC10YHRgtC1INC80LXQttC00YMg0L3QvtCzINC40YUg0YLQtdC70LA8YnI+0J3QsNGF0L7QtNGP0YHRjCDQsiDQuNC90YLQuNC80L3QvtC8INC+0YfQtdC90Yw8YnI+0JTQtdC50YHRgtCy0LjQuCAi0L/QvtC70L7QstC+0Lkg0LXQsdC70LgiLjxicj7QkiDRgdCw0LzQvtC8INC00LXQu9C1LCDRgtCw0LHRgyAi0LzQsNGC0L7QsiIgLTxicj48YnI+0KHRg9GC0Ywg0L3QtdC30YDQtdC70L7RgdGMINC70Y7QtNC10Lkg0LLQuNC00LAsPGJyPtCQINC90LUg0L7QsdGK0LXQutGC0LjQstC90L7RgdGC0Ywg0LbQuNC30L3QuC48YnI+0JLQtdC00Ywg0LbQuNC30L3RjCDRgdGD0YLRjCAtINGF0YPQudC90Y8g0YLQsNC60LDRjyw8YnI+0KfRgtC+INC60L7QvNGDLdGC0L4g0LIg0L3QtdC5INC/0LjQt9C00LDRgtC+PGJyPjxicj7QkiDRgtC+0YfQvdC+0YHRgtC4INC70LjRiNGMINGC0L7Qs9C00LAsINGH0LXRgdGC0L3Qviw8YnI+0JAg0L3QtSDQu9C40YbQtdC80LXRgNC90YvQvCDQsNC60YLQvtC8PGJyPtCb0LbQuNCy0L7Qs9C+INGB0LDQvNC+0L7QsdC80LDQvdCwIC08YnI+0JrQvtCz0LTQsCDQvtC9INC70Y7QsdCy0Lgg0L7RgtCy0LXRgtC90L7QuTxicj48YnI+0J/QtdGA0LXQttC40YLRjCDQuNC80LXQtdGCINGB0YfQsNGB0YLRjNC1PGJyPtCe0YIg0YLQvtCz0L4g0LjQu9C4INC+0YIg0YLQvtC5LCDRh9GC0L48YnI+0J7QvSDQstGB0LXQvCDRgdC10YDQtNGG0LXQvCDRgdC40LvRjNC90L4g0LvRjtCx0LjRgi48YnI+0JfQvdCw0Y8g0LIg0YLQvtGH0L3QvtGB0YLQuCDQviDRgtC+0LwsINGH0YLQvjxicj48YnI+0J7Qt9C90LDRh9Cw0Y7RgiDRjdGC0Lgg0LHRg9C60LLRiy48YnI+0J/QvtGC0L7QvNGDINGH0YLQviDQtdCx0LvRjyDRhdGD0LXQvDxicj7QkiDQv9C40LfQtNGDINGC0L7QuSwg0YfRgtC+INCy0L7QttC00LXQu9C10LXRiNGMPGJyPtCf0L7Qu9C+0LLRi9C8INGB0LjQu9GM0L3Ri9C8INC20LXQu9Cw0L3RjNC10Lw8YnI+PGJyPtCR0LXQtyDRgdGC0YvQtNCwINC4INCx0LXQtyDRgdGC0LXRgdC90LXQvdGM0Y8gLTxicj7QrdGC0L4g0KHRg9GC0Ywg0JPQvtGB0L/QvtC00LAg0JHQvtCz0LA8YnI+0KHQstGP0YIg0JHQu9Cw0LPQvtGB0LvQvtCy0LXQvSDQodC+0LfQtNCw0YLQtdC70YwuPGJyPtCt0YLQviDQvNC10YXQsNC90LjQt9C8INC4INGE0L7RgNC80LAsPGJyPjxicj7QodCw0LzQsNGPINGH0YLQviDQtdGB0YLRjCDQvdCw0LQg0L3QsNC80Lg8YnI+ItCS0YvRgdGI0LDRjyIg0Lgg0LLQviDQs9C70LDQstC1INCy0YHQtdGFPGJyPtCU0YPRiCwg0JzQuNGA0L7QsiDQuCDQuNGFINC/0YDQvtGG0LXRgdGB0L7Qsjxicj7QkNCx0YHQvtC70Y7RgtC90L4g0LHQtdC30YDQsNC30LvQuNGH0L3Qvjxicj48YnI+0JTQviDQuNGFICLQmNC80Y8t0JLRgNC10LzRjy3QnNC10YHRgtC+Ii48YnI+0Jgg0Y8g0JzQuNC70L7RgdGC0YzRjiDQodCy0Y/RgtC+0LPQvjxicj7QktGL0YHRiNC10LPQviDQuCDQktGB0LXQsdC70LDQs9C+0LPQvjxicj7QotCy0L7RgNGG0LAg0LLRgdC10Lkg0L3QsNGI0LXQuSDQktGB0LXQu9C10L3QvdC+0LkgLTxicj48YnI+0JTQvtGH0LrQtSDRgdCy0L7QtdC5INCR0LvQsNCz0L7RgdC70L7QstC10L3QvdC+0LkqMTxicj7QrdGC0L4g0LfQvdCw0L3QuNC1INCyINC+0YHQvdC+0LLQtTxicj7QktGB0LXQs9C+INC30L3QsNC90YzRjyDQvtGB0L3QvtCy0L3QvtCz0L48YnI+0J/QvtGC0L7QvNGDINGH0YLQviDQtdGB0LvQuCDQvdC10YLRgzxicj48YnI+0JXQs9C+INCyINC00LXRgtGB0YLQstC1INC/0L7Qu9C90L7RhtC10L3QvdC+PGJyPtCi0L4g0YDQsNGB0YLQuCDRh9C10LvQvtCy0LXQuiDRjdGC0L7Rgjxicj7QktGB0Y4g0LbQuNC30L3RjCDRh9GC0L4g0YEg0L3QuNC8INCx0YPQtNC10YIg0YHQu9C10LTQvtC8IC08YnI+0KHRg9GC0YwgLSDQutCw0LvQtdGH0L3Ri9C8INC4INGD0YnQtdGA0LHQvdGL0LwsPGJyPjxicj7QndC10YHQv9C+0YHQvtCx0L3Ri9C8INC6INC/0L7Qu9C90L7RhtC10L3QvdC+0Lk8YnI+0JbQuNC30L3QuCDQsiDQnNC40YDQtSwg0LAg0L3QtSDQsiDQnNC+0YDQs9C1PGJyPtCh0YDQtdC00Lgg0YXQvtGA0L7QstC+0LTQvtCyINC30L7QvNCx0Lg8YnI+0JrQsNC6INC4INC+0L0sINGD0YnQtdGA0LHQvdGL0YUg0YEg0LTQtdGC0YHRgtCy0LA8YnI+PGJyPtCSINGA0LXQt9GD0LvRjNGC0LDRgtC1ICLRgdC+0YXRgNCw0L3QtdC90YzRjyI8YnI+ItCf0YHQuNGF0LjQutC4INC40YUg0LzQsNC70L7Qu9C10YLQvdC10LkiLjxicj7QotC+INC10YHRgtGMLCDQstC40LTQuNGI0YwsINCyINGH0LXQvCDQt9C00LXRgdGMINC00LXQu9C+PyAtPGJyPtCSINGC0L7Rh9C90L7RgdGC0Lgg0YXRgNCw0L3QuNGC0Ywg0LTQviDRgdC80LXRgNGC0Lg8YnI+PGJyPtCe0L0sINGC0LDQutC+0Lkg0L/QvtC70YPRh9C40LIg0L7Qv9GL0YI8YnI+0JHRg9C00LXRgiDQvdC10LjQt9Cx0LXQttC90L4sICLRgdC60YDQtdC/0YsiLDxicj7Qp9GC0L4g0YXRgNCw0L3Rj9GCINC10LPQviDQvtGCICLQstC30YDQvtGB0LvQvtC5Ijxicj4i0JjQvdGE0L7RgNC80LDRhtC40Lgg0Lgg0JzQuNGA0LAiLDxicj48YnI+0KLQvtC70YzQutC+INGB0YLQsNCyINCx0L7Qu9GM0YjQuNC8INGA0LXQsdC10L3QutC+0Lw8YnI+0Jgg0LvQs9Cw0YLRjCAi0LLQt9GA0L7RgdC70YvQvNC4INGB0LvQvtCy0LDQvNC4Ijxicj7QodCw0LzQvtC80YMg0YHQtdCx0LUg0L/RgNC4INGN0YLQvtC8PGJyPtCd0LDRg9GH0LjQstGI0LjRgdGMLCDQvdC+INGA0LXQsNC70YzQvdC+IC08YnI+PGJyPtCf0YDQvtC00L7Qu9C20LDQtdGCINC90LDQtCAi0LrQu9GD0LHQvdC40YfQutC+0LkiPGJyPtCe0L0g0YXQuNGF0LjQutCw0YLRjCDQutCw0Log0YDQtdCx0LXQvdC+0Lo8YnI+0KHRgtC+0LjRgiDQv9Cw0LvQtdGGINC/0L7QutCw0LfQsNGC0Ywg0LjQvC48YnI+0KLQviDQtdGB0YLRjCwg0LLQuNC00LjRiNGMLCDQsiDRh9C10Lwg0LfQtNC10YHRjCDQstGA0LXRgiDQvtC9PyAtPGJyPjxicj7QntC9INC90LUgItC60LDQuiIg0YDQtdCx0LXQvdC+0Log0YHQvNC10YXQvtC8PGJyPtChINCy0LDQttC90YvQvNC4INCy0LXRidCw0LzQuCDQsiDQvNC40YDQtTxicj7QodC+0LHRgdGC0LLQtdC90L3QvtC8LCDRg9C90Y/RgtGMINC90LUg0LIg0YHQuNC70LDRhSw8YnI+0JAg0KDQldCQ0JvQrNCd0J4g0J7QnSDQndCVINCS0KvQoNCe0KE8YnI+PGJyPtCf0J7QotCe0JzQoyDQp9Ci0J4g0KXQoNCQ0J3QmNCiINChINCU0JXQotCh0KLQktCQPGJyPtCf0KHQmNCl0JjQmtCQINCi0J7QoiDQodCQ0JzQq9CZINCe0JHQoNCQ0Jc8YnI+0JfQkNCf0JXQp9CQ0KLQkNCdINCh0JjQm9Ce0Jkg0KHQktCV0KLQkDxicj48YnI+0J/QntCb0J7QktCe0Jkg0JHQm9Cv0KLQrCDQldCR0JvQmCDQndCQ0KXQo9CZPGJyPtCa0J7Qk9CU0JAg0J7QnSDQmtCe0J3QptCrINChINCa0J7QndCm0JDQnNCYPGJyPtCSINCf0JXQoNCS0KvQmSDQoNCQ0Jcg0KHQm9Ce0JbQmNCSLCDQo9CX0J3QkNCbLCDQp9Ci0J48YnI+0K3QotCeIC0g0KLQniwg0Jgg0K3QotCeINCf0JvQntCl0J48YnI+PGJyPtCt0KLQniDQndCY0JfQnNCV0J3QndCeLCDQn9Ce0JfQntCg0J3Qnjxicj7QndCV0JTQntCh0KLQntCZ0J3QniDQmCDQndCV0KfQmNCh0KLQnjxicj7QnNCV0KDQl9Ca0J4g0Jgg0JHQmNCi0Kwg0JHQo9CU0KPQoiDQodCY0JvQrNCd0J48YnI+0JXQodCb0Jgg0Jgg0J3QlSDQn9CY0JfQlNCu0JvQr9Cc0Jg8YnI+PGJyPtCi0J4g0KPQliDQotCe0KfQndCeIC0g0KPQndCY0JbQldCd0KzQldCcPGJyPtCS0JfQoNCe0KHQm9Cr0JzQmCwg0KfQrNCV0JPQniDQktCb0JjQr9Cd0KzQrzxicj7QndCQINCg0JXQkdCV0J3QmtCQIC0g0JjQpSDQotCS0J7QoNCV0J3QrNCvPGJyPtCg0JDQktCd0J4g0JIg0JrQkNCR0JHQkNCb0JUg0J/QntCd0K/QotCs0K48YnI+PGJyPtCS0JrQm9CQ0JTQq9CS0JDQrtCiINCa0JDQkdCR0JDQm9CY0KHQotCrPGJyPiLQktCX0KDQntCh0JvQq9CVIiwg0KfQotCeINCSINCf0J7QodCi0JjQltCV0J3QrNCYPGJyPtCj0JbQlSDQktCh0JXQpSAi0JTQo9Cl0J7QktCd0KvQpSDQmNCh0KLQmNCdIiAtPGJyPtCSINCh0JLQldCiINCi0JLQntCg0KbQkCwg0JHQm9CQ0JPQntCh0JvQntCS0JXQnSDQntCdPGJyPjxicj7QodCQ0JzQq9CZINCS0KvQodCo0JjQmSDQmCDQoNCV0JDQm9Cs0J3Qq9CZLDxicj7Qo9Cf0KDQkNCS0JvQr9Cu0KnQmNCZINCS0KHQldCcINCd0JDQqNCY0Jw8YnI+0Jgg0J3QlSDQndCQ0KjQmNCcINCc0JjQoNCe0JfQlNCQ0J3QrNCV0JwuPGJyPtCU0JvQryDQoNCV0JHQldCd0JrQkCDQrdCi0J4gLSDQn9CQ0J/QkDxicj48YnI+0JzQkNCc0JAsINCR0JDQkdCj0KjQmtCQINCYINCf0KDQntCn0JjQmTxicj7QkdCb0JjQl9Ca0J7QoNCe0JTQodCi0JLQldCd0J3Qq9CZINCX0J3QkNCa0J7QnNCr0Jk8YnI+0J/QoNCV0JTQodCi0JDQktCY0KLQldCb0Kwg0J3QkNCh0JXQm9CV0J3QrNCvPGJyPtCn0JDQqdCVINCS0KHQldCT0J4g0KHQkNCc0KvQmSDQodCg0JXQlNCd0JjQmTxicj48YnI+0Jgg0J7QkSDQrdCi0J7QnCDQktCQ0JbQndCe0Jwg0KTQkNCa0KLQlTxicj7Ql9Cd0JDQrtCp0JjQmSwg0JrQkNCaINCR0JvQkC3QkdCb0JAt0JHQm9CQLdCR0JvQkC48YnI+0KLQniDQldCh0KLQrCDQkdCj0JTQldCiINCf0JXQoNCV0JQg0JLQkNCc0Jg8YnI+0KDQkNCh0KTQo9Ck0KvQoNCV0J3QndCeINCh0JvQntCS0JDQnNCYPGJyPjxicj7QoSDQn9CV0J3QntCuINCjINCg0KLQkCDQkdCe0JbQmNCi0KzQodCvPGJyPtCn0KLQniDQntCdINCe0KHQotCe0KDQntCW0JXQnSwg0KfQmNCh0KIg0KEg0J3QmNCcIC08YnI+0J/QoNCYINCe0JHQqdCV0J3QmNCYINChINCg0JXQkdCV0J3QmtCe0JwgLTxicj7Qp9Ci0J4g0JLQodCVINCi0J4sINCd0JAg0KfQotCeINCh0J/QntCh0J7QkdCV0J0sPGJyPjxicj7QntCdINCj0JbQlSDQlNCV0JvQkNCV0KIsINCX0J3QkNCn0JjQojxicj7QktCr0KjQldCd0JDQl9CS0JDQndCd0J7Qk9CeINCk0JDQmtCi0JA8YnI+0J7QnSDQndCVINCi0J7Qm9Cs0JrQniDQndCVICLQndCVINCX0J3QkNCV0KIiLDxicj7QndCeINCYINCSINCW0JjQl9Cd0Jgg0J/QoNCY0JzQldCd0K/QldCiLjxicj48YnI+0J7QnSDQntCRINCt0KLQntCcINCV0KnQlSDQnNCd0J7Qk9CePGJyPtCc0J7QltCV0KIg0JPQntCS0J7QoNCY0KLQrCDQm9Ce0JPQmNCn0J3Qni48YnI+0J3QniDQodCf0KDQntCh0JjQotCVINCh0JXQkdCvIC0g0KfQotCeINCe0J08YnI+0JPQntCS0J7QoNCY0KIg0KDQldCR0JXQndCa0KMsINCS0JjQlNCvPGJyPjxicj7Qk9Ce0JvQntCVINCY0JfQntCR0KDQkNCW0JXQndCs0JUsPGJyPtCY0JvQmCDQlNCV0JnQodCi0JLQmNCVICLQoNCQ0KHQotCb0JXQndCs0K8iLDxicj7QotCeINCV0KHQotCsINCi0J4sINCn0KLQniDQotCQ0Jog0JLQntCX0JzQntCW0J3Qnjxicj7QotCg0JDQmtCi0J7QktCQ0KLQrCwg0KEg0J3QldCU0J7QkdCg0J7QmSDQktCe0JvQldCZPGJyPjxicj7QldCh0JvQmCDQmtCi0J4t0KLQniDQktCU0KDQo9CTINCj0JLQmNCU0JjQoiAtPGJyPtCi0J4g0JXQodCi0Kwg0JfQndCQ0KfQmNCiINCSINCf0JXQoNCV0JLQntCU0JUgLTxicj7Qp9Ci0J4g0J3QlSDQktCQ0JbQndCeLCDQmtCi0J4g0JjQpSDQktCY0JTQmNCiLDxicj7QndCeINCn0KLQntCRINCX0JDQlNCd0JjQptCjINCd0JDQlNCV0JbQndCePGJyPjxicj7Qn9Cg0J7Qm9Ce0JbQmNCS0KjQmNCh0Kwg0J7QoiDQq9Cd0KbQldCh0KLQntCjPGJyPtCh0JLQr9CX0JDQndCd0KvQpSDQodCeINCS0KHQldCcINCS0J7Ql9Cc0J7QltCd0KvQnDxicj7Qn9Ce0KfQotCYINCR0JXQlyDQntCT0KDQkNCd0JjQp9CV0J3QmNCZIC08YnI+0J7QnSDQktCg0JDQotCsINCR0KPQlNCV0KIsINCe0KIg0KDQldCR0JXQndCa0JA8YnI+PGJyPtCd0JDQktCh0JXQk9CU0JAg0JfQkNCa0KDQq9CSINCi0J7QoiDQntCf0KvQojxicj7QnNCe0KnQndCe0Jkg0J/QodCY0KXQntCi0KDQntCd0J3QntCZINCf0JvQntCc0JHQntCZIC08YnI+0J/QldCn0JDQotCsINCf0J7Qm9Ce0JLQntCT0J4g0KHQktCV0KLQkDxicj7QktCr0KHQqNCV0JPQniwg0KfQotCeINCSINCt0KLQniDQktCg0JXQnNCvPGJyPjxicj7QoNCQ0KHQmtCg0KvQktCQ0KLQrNCh0K8g0KHQotCQ0Jsg0KDQldCR0JXQndCa0KMgLTxicj7QrdCi0J7Qoiwg0JHQm9Cv0KLQrCwg0JfQndCQ0K7QqdCY0Jkg0JTQldCb0J48YnI+0KHQktCe0JUsINCYINCS0JvQkNCh0KLQrCDQndCQ0JQg0JzQmNCg0J7QnDxicj7Qn9Ch0JjQpdCY0JrQmCDQotCe0JksINCR0JvQr9Ci0KwsINCg0JDQndCY0JzQntCZPGJyPjxicj7Qp9Ci0J4g0J7QnSAi0JHQldCg0JXQltCV0KIiLCDQkNCd0JDQm9Cs0J3Qq9CZPGJyPtCh0JLQntCZINCf0KDQntCl0J7QlCDQn9Cg0JXQlNCe0KXQoNCQ0J3Qr9CvPGJyPtCe0KIg0JLQntCX0JzQntCW0J3QntCZINCb0K7QotCe0Jkg0JrQkNCg0Ks8YnI+0JIgItCe0JHQqdCV0KHQotCS0JUiIC0g0JbQmNCS0J7QotCd0J7QmSDQodCi0JDQlTxicj48YnI+0J7QkdCV0JfQrNCv0J0sINCS0KHQriDQltCY0JfQndCsINCh0KLQoNCQ0JTQkNCvPGJyPtCd0JXQl9CQ0KHQm9Cj0JbQldCd0J3QniDQn9Cg0JjQoNCe0JTQntCZPGJyPtCf0J7Qm9Cj0KfQmNCS0KjQmNClINCS0KvQodCo0JjQmSDQoNCQ0JfQo9CcPGJyPtCh0KDQkNCX0KMg0JbQlSDQptCQ0KDQldCcINCW0JjQktCe0KLQndCr0KU8YnI+PGJyPtCYINCS0J7QntCR0KnQlSDQndCQ0JQg0JLQodCV0Jkg0JLQodCV0JvQldCd0J3QntCZPGJyPtCX0JLQkNCi0Kwg0KHQldCR0K8g0KHQotCQ0JLQqNCY0Jwg0KfQktCQ0J3Qm9CY0JLQni48YnI+0J3QniDQoNCV0JDQm9Cs0J3QntCh0KLQrCAtINCk0JDQmtCiINCj0J/QoNCv0JzQq9CZPGJyPtCYINCh0J7QktCh0JXQnCDQn9Cg0JDQktCU0Ksg0J3QlSDQktCY0JTQldCi0Kw8YnI+PGJyPtCa0J7Qk9CU0JAg0JPQntCb0JDQryDQlNCeINCd0JXQm9Cs0JfQrzxicj7QrdCi0JAg0J/QoNCQ0JLQlNCQLCDQmCDQktCh0JXQk9CU0JAg0JXQodCi0Kw8YnI+0KMg0JvQrtCR0J7Qk9CeINCf0JXQoNCV0JQg0JLQl9CT0JvQr9CU0J7QnCAtPGJyPtCSINCX0JXQoNCa0JDQm9CeINCf0J4g0KPQotCg0JDQnCDQkiDQktCQ0J3QndCe0JkgLTxicj7QldCZINCW0JjQktCe0JUg0J/QntCU0KLQktCV0KDQltCU0JXQndCs0JUu"><span class="spoiler-content">                <br><br>                <br>                       <br>                    <br>                         <br><br>                    <br>                         <br>                            <br>                     <br><br>                          <br>                            <br>                    <br>                        <br><br>                         <br>                          <br>                           <br>                            <br><br>                       <br>                    <br>                         <br>                              <br><br>                   <br>                       <br>                      <br>                     <br><br>                           <br>                    <br>                      <br>                             <br><br>                      <br>                    <br>                        <br>                            <br><br>                             <br>                   <br>                         <br>                         <br><br>                     <br>                    <br>                     <br>                       <br><br>                      <br>                       <br>                     <br>                     <br><br>                        <br>                         <br>                        <br>                            <br><br>                          <br>                         <br>                              <br>                         <br><br>                              <br>                     <br>                    <br>                       <br><br>                      <br>                       <br>                             <br>                          <br><br>                   <br>                    <br>                           <br>                        <br><br>                           <br>                     <br>                           <br>                     <br><br>                       <br>                        <br>                         <br>                     <br><br>                        <br>                    <br>                    <br>                             <br><br>                            <br>                   <br>                      <br>                    <br><br>                        <br>                     <br>                                  <br>                           <br><br>                         <br>                          <br>                     <br>                            <br><br>                         <br>                        <br>                                    <br>                            <br><br>                      <br>                          <br>                            <br>                    <br><br>                            <br>                           <br>                    <br>                        <br><br>                           <br>                       <br>                        <br>                                       <br><br>                          <br>                       <br>                              <br>                     <br><br>                           <br>                       <br>                     <br><br>                        <br>                        <br>                               <br>                     <br><br>                     <br>                    <br>                          <br>                   <br><br>                       <br>                        <br>                        <br>                       <br><br>                     <br>                            <br>                           <br>                             <br><br>                        <br>                      <br>                       <br>                      <br><br>                      <br>                          <br>                       <br>                        <br><br>                      <br>                             <br>                        <br>                    <br><br>                      <br>                              <br>                        <br>                            <br><br>                     <br>                    <br>                           <br>                       <br><br>                    <br>                       <br>                         <br>                     <br><br>                  <br>                         <br>                            <br>                            <br><br>                          <br>                           <br>                           <br>                       <br><br>                        <br>                           <br>                       <br>                          <br><br>                        <br>                             <br>                     <br>                        <br><br>                           <br>                         <br>                        <br>                           <br><br>                          <br>                       <br>                       <br>                            <br><br>                          <br>                     <br>                       <br>                       <br><br>                           <br>                            <br>                            <br>                         <br><br>                     <br>                         <br>                         <br>                             <br>                       </span></span></p>
+
+<div class="music-group" data-label="Музыка под настроение">
+<details class="music"><summary><span class="label">Музыка под настроение:</span><span class="trk-play">▶</span> <span class="title"><span class="trk-ttl">I just want you</span> <span class="trk-sep">—</span> <span class="trk-art">Ozzy Osbourne</span></span><a class="ext" href="https://youtu.be/G4nI2V07X6k" target="_blank" rel="noopener" title="Открыть на YouTube">↗</a><span class="trk-mute" role="button" tabindex="0" aria-pressed="false" aria-label="Заглушить звук" title="Заглушить звук (реклама YouTube)"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="spk-cone" fill="currentColor" d="M4 9v6h4l5 4V5L8 9H4z"/><g class="spk-wave" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M16.4 8.6a5 5 0 0 1 0 6.8"/><path d="M18.8 6.2a8.5 8.5 0 0 1 0 11.6"/></g><line class="spk-slash" x1="3.4" y1="3.4" x2="20.6" y2="20.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span></summary><div class="player"><iframe data-src="https://www.youtube.com/embed/G4nI2V07X6k?enablejsapi=1" title="YouTube video player" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div></details>
+</div>
+<link rel="stylesheet" href="../ya-aud.css?v=20260929-01">
+<script src="../ya-aud.js?v=20260929-01" defer></script>
+
+<h2 id="notes">Примечания <a class="back-to-toc" href="#article-title" title="К началу статьи">↑</a></h2>
+<ol class="notes">
+<li id="cite_note-0" value="0">"Настоящее" название стиха - <span class="spoiler" tabindex="0" role="button" aria-label="Спойлер — нажмите, чтобы открыть" data-spl="0KXQo9CZ"><span class="spoiler-content">   </span></span> ВАМ, А НЕ МОРГ!</li>
+<li id="cite_note-1" value="1">--- Своей дочке драгоценной. Первая редакция.</li>
+</ol>
+</article>
+
+<nav class="article-nav">
+  <span class="prev"><a href="336.html">← Я счастлив</a></span>
+  <span class="next"><a href="322.html">Кто создан Им →</a></span>
+</nav>
+
+<footer class="footer">
+<p class="editinfo">Редакция: Nipna</p>
+<p class="attrib">Адаптировано Claude Opus 4.8 от Anthropic и Элиягу Бар Малей.</p>
+<p class="license">Текст доступен на условиях <a href="https://creativecommons.org/licenses/by/4.0/deed.ru" rel="license">Creative Commons Attribution 4.0 (CC BY 4.0)</a> — при указании автора (Элиягу Бар Малей) и ссылки на этот сайт.</p>
+</footer>
+</div>
+<!-- «old» (6-й дизайн): инертный носитель архивного старого рендера. Его инлайн
+     <style>/<script> не действуют, пока не клонированы в Shadow DOM (mountLegacy).
+     ДОЛЖЕН стоять ВЫШЕ boot-скрипта (инлайн-script исполняется при парсинге —
+     иначе getElementById вернёт null). Пусто (нет архива) → boot прячет опцию «old». -->
+<template id="legacy-render"></template>
+<script>
+// Article behaviours (footnotes popup, lazy YouTube, spoilers). Read-only view:
+// no editor/login module is loaded.
+(function(){
+  var bubble = null, hideTimer = null;
+  function ensureBubble(){
+    if (bubble) return bubble;
+    bubble = document.createElement('div');
+    bubble.className = 'footnote-bubble';
+    bubble.addEventListener('mouseenter', function(){ if (hideTimer) clearTimeout(hideTimer); });
+    bubble.addEventListener('mouseleave', scheduleHide);
+    document.body.appendChild(bubble);
+    return bubble;
+  }
+  function scheduleHide(){
+    if (hideTimer) clearTimeout(hideTimer);
+    hideTimer = setTimeout(function(){ if (bubble) bubble.classList.remove('show'); }, 180);
+  }
+  function show(link){
+    var href = link.getAttribute('href') || '';
+    if (!href.startsWith('#')) return;
+    var target = document.getElementById(href.slice(1));
+    if (!target) return;
+    var b = ensureBubble();
+    var clone = target.cloneNode(true);
+    var back = clone.querySelector('a.backref');
+    if (back) back.remove();
+    // муз-трек как цель сноски: во всплывашке — ТОЛЬКО название трека (+ ↗),
+    // БЕЗ плеера/iframe-фрейма и дубль-этикетки (вердикт оператора 14:46)
+    if ((clone.className || '').indexOf('music') >= 0 || clone.querySelector('iframe, .player')) {
+      Array.prototype.forEach.call(clone.querySelectorAll('.player, .caret, .label, .trk-play'),
+        function(e){ e.remove(); });
+    }
+    b.innerHTML = clone.innerHTML;
+    b.classList.add('show');
+    var r = link.getBoundingClientRect();
+    var sx = window.pageXOffset, sy = window.pageYOffset;
+    b.style.left = '0px'; b.style.top = '0px';
+    var bw = b.offsetWidth, bh = b.offsetHeight;
+    var left = sx + r.left + r.width/2 - bw/2;
+    var maxLeft = sx + document.documentElement.clientWidth - bw - 8;
+    if (left > maxLeft) left = maxLeft;
+    if (left < sx + 8) left = sx + 8;
+    var top = sy + r.top - bh - 10;
+    var placeBelow = (top - sy) < 8;
+    if (placeBelow) top = sy + r.bottom + 10;
+    b.style.left = left + 'px';
+    b.style.top  = top  + 'px';
+    b.classList.toggle('below', placeBelow);
+  }
+  function ytPost(f, func){
+    if (!f) return;
+    try { f.contentWindow.postMessage('{"event":"command","func":"'+func+'","args":[]}', '*'); } catch(e){}
+  }
+  function applyMute(d){
+    var btn = d.querySelector('.trk-mute'); if (!btn) return;
+    var f = d.querySelector('iframe');
+    if (!f || f.getAttribute('data-src')) return;   // плеер ещё не впрыснут
+    var func = btn.getAttribute('aria-pressed') === 'true' ? 'mute' : 'unMute';
+    ytPost(f, func);                                 // плеер готов (играет рекламу) → срабатывает сразу
+    setTimeout(function(){ ytPost(f, func); }, 700); // ретраи на случай «только что открыли»
+    setTimeout(function(){ ytPost(f, func); }, 1800);
+  }
+  function bindMusic(){
+    document.querySelectorAll('details.music').forEach(function(d){
+      if (d.dataset.musicBound) return; d.dataset.musicBound = '1';
+      d.addEventListener('toggle', function(){
+        if (!d.open) return;
+        var f = d.querySelector('iframe[data-src]');
+        if (f) {
+          var src = f.getAttribute('data-src');
+          src += (src.indexOf('?') >= 0 ? '&' : '?') + 'origin=' + encodeURIComponent(location.origin);
+          f.src = src; f.removeAttribute('data-src');
+        }
+        applyMute(d);                                // применить запомненное mute-состояние
+      });
+      var btn = d.querySelector('.trk-mute');
+      if (btn) {
+        var toggle = function(ev){
+          ev.preventDefault(); ev.stopPropagation();  // не дёргать details.open
+          var on = btn.getAttribute('aria-pressed') !== 'true';
+          btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+          btn.setAttribute('aria-label', on ? 'Включить звук' : 'Заглушить звук');
+          btn.title = on ? 'Включить звук' : 'Заглушить звук (реклама YouTube)';
+          applyMute(d);
+        };
+        btn.addEventListener('click', toggle);
+        btn.addEventListener('keydown', function(ev){
+          if (ev.key === 'Enter' || ev.key === ' ' || ev.key === 'Spacebar') toggle(ev);
+        });
+      }
+    });
+  }
+  function bindFootnotes(){
+    document.querySelectorAll('sup a[href^="#cite_note-"]').forEach(function(a){
+      if (a.dataset.fnBound) return; a.dataset.fnBound = '1';
+      a.addEventListener('mouseenter', function(){ if (hideTimer) clearTimeout(hideTimer); show(a); });
+      a.addEventListener('mouseleave', scheduleHide);
+      a.addEventListener('focus', function(){ show(a); });
+      a.addEventListener('blur',  scheduleHide);
+    });
+  }
+  // [spl]: содержимое лежит base64(UTF-8) в data-spl (не индексируется поисковиками);
+  // по клику / Enter / Space раскодируем, вставляем вместо заглушки и снимаем обложку.
+  function splDecode(b){
+    try {
+      var bin = atob(b), u = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+      return new TextDecoder('utf-8').decode(u);
+    } catch(e){ return null; }
+  }
+  // Обложка-картинка спойлера: в исходном размере, если помещается; иначе — целиком уменьшенная.
+  function splFitCover(sp){
+    var im = sp._splImg; if (!im || sp.classList.contains('revealed')) return;
+    var r = sp.getBoundingClientRect();
+    sp.style.setProperty('--spl-size', im.naturalWidth <= r.width && im.naturalHeight <= r.height ? 'auto' : 'contain');
+  }
+  window.addEventListener('resize', function(){ document.querySelectorAll('.spoiler').forEach(splFitCover); });
+  function bindSpoilers(){
+    document.querySelectorAll('.spoiler').forEach(function(sp){
+      if (sp.dataset.splBound) return; sp.dataset.splBound = '1';
+      var cm = /--spl-cover:\s*url\((['"]?)([^'")]+)\1\)/.exec(sp.getAttribute('style') || '');
+      if (cm) { var im = new Image(); im.onload = function(){ sp._splImg = im; splFitCover(sp); }; im.src = cm[2]; }
+      function reveal(){
+        if (sp.classList.contains('revealed')) return;
+        var enc = sp.getAttribute('data-spl'), box = sp.querySelector('.spoiler-content');
+        if (enc !== null && box) { var h = splDecode(enc); if (h !== null) box.innerHTML = h; }
+        sp.removeAttribute('data-spl');
+        sp.classList.add('revealed');
+        sp.removeAttribute('role'); sp.removeAttribute('tabindex'); sp.removeAttribute('aria-label');
+        bindFootnotes();   // сноски внутри открытого спойлера
+      }
+      sp.addEventListener('click', reveal);
+      sp.addEventListener('keydown', function(e){
+        if (e.target !== sp || sp.classList.contains('revealed')) return;   // Enter по ссылке внутри — не глушим
+        if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); reveal(); }
+      });
+    });
+  }
+  bindMusic(); bindFootnotes(); bindSpoilers();
+
+  // Общая левая рейка стихов: все .poem статьи ровняются по краю, который
+  // центрирует САМЫЙ ШИРОКИЙ из них (классическая осевая выключка, но единая
+  // на статью — края не скачут от блока к блоку). Пересчёт при смене
+  // темы/ширины/размера окна: метрики шрифта и мера меняются.
+  function alignPoems(){
+    var art = document.querySelector('article'); if (!art) return;
+    var poems = Array.prototype.slice.call(art.querySelectorAll('.poem'));
+    if (!poems.length) return;
+    poems.forEach(function(p){ p.style.marginLeft = ''; p.style.marginRight = ''; });
+    if (poems.length < 2) return; // одиночный стих — родное центрирование темы
+    var maxW = 0;
+    poems.forEach(function(p){ maxW = Math.max(maxW, p.getBoundingClientRect().width); });
+    var cs = getComputedStyle(art);
+    var artRect = art.getBoundingClientRect();
+    var contentLeft = artRect.left + parseFloat(cs.paddingLeft || 0) + parseFloat(cs.borderLeftWidth || 0);
+    var contentWidth = art.clientWidth - parseFloat(cs.paddingLeft || 0) - parseFloat(cs.paddingRight || 0);
+    var targetX = contentLeft + Math.max(0, (contentWidth - maxW) / 2);
+    poems.forEach(function(p){
+      p.style.marginLeft = '0px'; p.style.marginRight = 'auto';
+      var x = p.getBoundingClientRect().left;
+      p.style.marginLeft = (targetX - x) + 'px';
+    });
+  }
+  var alignTimer = null;
+  function alignPoemsSoon(){ if (alignTimer) clearTimeout(alignTimer); alignTimer = setTimeout(alignPoems, 60); }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(alignPoemsSoon);
+  window.addEventListener('load', alignPoemsSoon);
+  window.addEventListener('resize', alignPoemsSoon);
+  alignPoemsSoon();
+
+  // Theme / width live switcher (preview only — swaps the theme stylesheet).
+  // «old» (6-й дизайн) — не CSS-тема, а архивный рендер: монтируем его клон в
+  // Shadow DOM (mountLegacy), ZML-контент прячем; виджет вида остаётся над шадоу.
+  var sel = document.getElementById('zml-theme');
+  var wsel = document.getElementById('zml-width');
+  var link = document.getElementById('theme-css');
+  var wrap = document.querySelector('.wrap');
+  var ver = (link && (link.getAttribute('href').match(/[?&]v=([^&]+)/)||[])[1]) || '';
+
+  // ── «old»-оверлей: Shadow DOM с архивным старым html ────────────────────────
+  var legacyTpl = document.getElementById('legacy-render');
+  var hasLegacy = !!(legacyTpl && legacyTpl.innerHTML.trim());
+  if (!hasLegacy && sel){ var oo = sel.querySelector('option[value="old"]'); if (oo) oo.remove(); }
+  var legacyHost = null;
+  // Старый html самодостаточен по CSS (инлайн), но его инлайн-<script> в шадоу сами
+  // не исполнятся (template инертен; document.* не пробивает шадоу). Исполняем их,
+  // проксируя document-запросы в shadow root: lazy-YT, edge-flip сносок, подсветка.
+  function runLegacyScripts(root){
+    var proxy = new Proxy(document, { get: function(t, p){
+      if (p === 'querySelectorAll') return function(s){ return root.querySelectorAll(s); };
+      if (p === 'querySelector')    return function(s){ return root.querySelector(s); };
+      if (p === 'getElementById')   return function(id){ return root.getElementById(id); };
+      var v = t[p]; return (typeof v === 'function') ? v.bind(t) : v;
+    }});
+    Array.prototype.forEach.call(root.querySelectorAll('script'), function(s){
+      if (s.src) return;
+      var ty = (s.getAttribute('type')||'').toLowerCase();
+      if (ty && ty !== 'text/javascript' && ty !== 'application/javascript') return;
+      try { (new Function('document', s.textContent))(proxy); } catch(e){}
+      s.remove();
+    });
+  }
+  // «old» берёт страницу целиком (как до унификации): фон старого <body>/<html> и ширина
+  // его .wrap{66%} должны считаться от вьюпорта. Поэтому host — прямой ребёнок <body> во
+  // всю ширину (НЕ вложен в темовую .wrap, что ужимало колонку и оставляло фон темы по краям).
+  // Тему .wrap прячем целиком (CSS .legacy-active), фон старого body переносим на страницу,
+  // виджет вида выносим из шапки наружу — он плавает поверх (CSS), чтобы можно было выйти из old.
+  var legacyVbHome = null, legacyPrevBg = '';
+  function mountLegacy(){
+    if (legacyHost || !hasLegacy) return;
+    legacyHost = document.createElement('div');
+    legacyHost.id = 'legacy-host';
+    var sh = legacyHost.attachShadow({mode:'open'});
+    sh.appendChild(legacyTpl.content.cloneNode(true));
+    document.body.appendChild(legacyHost);
+    runLegacyScripts(sh);                                          // оживить плеер/сноски
+    // Якорные ссылки (#оглавление, #сноски-туда-обратно, #top) внутри Shadow DOM нативно
+    // НЕ прокручивают: фрагмент резолвится в light-DOM, а цель — в шадоу. Перехватываем и
+    // скроллим вручную по sh.getElementById (пустой/несуществующий якорь, напр. #top → вверх).
+    sh.addEventListener('click', function(e){
+      var a = e.target && e.target.closest && e.target.closest('a[href^="#"]');
+      if (!a) return;
+      e.preventDefault();
+      var t = sh.getElementById(a.getAttribute('href').slice(1));
+      if (t) t.scrollIntoView();                                   // нативный мгновенный «прыжок», как в оригинале
+      else window.scrollTo(0, 0);                                  // #top / пустой якорь
+    });
+    var vb = document.querySelector('.viewbar');                   // виджет вида — наружу .wrap,
+    if (vb){ legacyVbHome = vb.parentNode; document.body.appendChild(vb); } // чтобы пережил display:none
+    var yo = sh.querySelector('.ya-old');                          // фон старого body → на страницу
+    legacyPrevBg = document.body.style.background;
+    if (yo){ var bg = getComputedStyle(yo).backgroundColor; if (bg) document.body.style.background = bg; }
+    document.body.classList.add('legacy-active');
+  }
+  function unmountLegacy(){
+    if (!legacyHost) return;
+    legacyHost.remove(); legacyHost = null;
+    var vb = document.querySelector('.viewbar');                   // вернуть виджет в шапку
+    if (vb && legacyVbHome){ legacyVbHome.appendChild(vb); legacyVbHome = null; }
+    document.body.classList.remove('legacy-active');
+    document.body.style.background = legacyPrevBg || '';
+  }
+
+  if (sel) sel.value = document.body.getAttribute('data-theme') || 'A_editorial';
+  if (wsel) wsel.value = (wrap && wrap.classList.contains('w-narrow')) ? 'narrow' : 'wide';
+  if (link) link.addEventListener('load', alignPoemsSoon); // новая тема догрузилась → пересчёт рейки
+  if (sel) sel.addEventListener('change', function(){
+    var t = sel.value;
+    if (t === 'old'){ mountLegacy(); return; }   // оверлей; CSS-тему не свопаем
+    unmountLegacy();
+    document.body.setAttribute('data-theme', t);
+    if (link) link.setAttribute('href', '../themes/'+t+'.css'+(ver?('?v='+ver):''));
+  });
+  if (wsel) wsel.addEventListener('change', function(){
+    if (!wrap) return;
+    wrap.classList.toggle('w-narrow', wsel.value==='narrow');
+    wrap.classList.toggle('w-wide', wsel.value==='wide');
+    alignPoemsSoon();
+  });
+
+  // Ре-резолвинг вида. Вид сайта ОБЩИЙ для всех (per-user отменён): дизайн/ширина
+  // + правила по разделам/типам берём из глобального config/display.json (приоритет
+  // per-article frontmatter). Один resolveDisplay (зеркало render.js) для всех —
+  // правки админа доходят до читателей в рантайме. Запечённая build_views тема —
+  // стартовый/no-JS дефолт: совпал с резолвом (обычный случай) → apply() молчит (нет мигания).
+  (function(){
+    var body = document.body;
+    var section = body.getAttribute('data-art-section') || '';
+    var type    = body.getAttribute('data-art-type') || '';
+    var fmTheme = body.getAttribute('data-fm-theme') || '';
+    var fmWidth = body.getAttribute('data-fm-width') || '';
+    function resolve(cfg){
+      var g=(cfg&&cfg.global)||{}, rules=(cfg&&cfg.rules)||[], rd='', rw='';
+      for (var i=0;i<rules.length;i++){ var m=rules[i]&&rules[i].match; if(!m) continue;
+        if ((m.kind==='section'&&m.value===section)||(m.kind==='type'&&m.value===type)){
+          rd=rules[i].design||''; rw=rules[i].width||''; break; } }
+      return { design:(fmTheme||rd||g.design||'A_editorial'),
+               width:(fmWidth||rw||g.width||'wide') };
+    }
+    // Резолвер мог дать дизайн, которого нет в селекте — типичный случай: design==="old",
+    // но у статьи нет архивного html, и опция «old» удалена выше. Тогда sel.value="old" стал бы
+    // "" → change-хендлер выставил бы href="../themes/.css" (404, статья без темы). Фолбэк:
+    // swiss, иначе первая доступная опция.
+    function pickDesign(want){
+      if (!sel || sel.querySelector('option[value="'+want+'"]')) return want;
+      if (sel.querySelector('option[value="swiss"]')) return 'swiss';
+      var first = sel.querySelector('option');
+      return first ? first.value : want;
+    }
+    function apply(d){
+      var want = pickDesign(d.design);
+      if (sel && sel.value!==want){ sel.value=want; sel.dispatchEvent(new Event('change')); }
+      var w = /narrow|820/.test(d.width)?'narrow':'wide';
+      if (wsel && wsel.value!==w){ wsel.value=w; wsel.dispatchEvent(new Event('change')); }
+    }
+    // общий вид для всех → один источник config/display.json (его коммитит админка).
+    fetch('../config/display.json',{cache:'no-cache'})
+       .then(function(r){ return r.ok?r.json():null; })
+       .then(function(cfg){ if(cfg) apply(resolve(cfg)); })
+       .catch(function(){});
+  })();
+
+  // Авто-скрытие закреплённой панели: вниз — прячем (уезжает вверх), вверх или у
+  // самого верха — показываем. Пороги ±4px гасят дрожание. requestAnimationFrame —
+  // не дёргаем layout на каждый scroll-эвент.
+  (function(){
+    var hdr = document.querySelector('header.breadcrumbs');
+    if (!hdr) return;
+    var lastY = window.pageYOffset || 0, ticking = false;
+    function upd(){
+      var y = window.pageYOffset || 0;
+      if (y <= 4) hdr.classList.remove('tn-tuck');               // у верха — всегда видна
+      else if (y > lastY + 4) hdr.classList.add('tn-tuck');      // вниз — прячем
+      else if (y < lastY - 4) hdr.classList.remove('tn-tuck');   // вверх — возвращаем
+      lastY = y; ticking = false;
+    }
+    window.addEventListener('scroll', function(){
+      if (!ticking){ ticking = true; requestAnimationFrame(upd); }
+    }, { passive: true });
+  })();
+})();
+</script>
+<script src="../ya-edit.js?v=20261127-04" defer></script>
+</body>
+</html>

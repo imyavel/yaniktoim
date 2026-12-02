@@ -4,14 +4,18 @@
  * reorder в разделе, move в другой раздел, archive/restore (soft-delete,
  * «рукописи не горят»). Источник истины — docs/config/structure.json.
  *
- * Save: ренумерация порядков → регенерация главной + всех активных разделов в
- * браузере (тот же render.js, что и build_index.mjs) → один коммит через Worker
- * /api/commit (admin-only): structure.json + index.html + <slug>/index.html.
+ * Save: ренумерация порядков → синк manifest ⇄ structure (render.js
+ * syncManifestWithStructure: section/section_order + записи статей, созданных на сайте)
+ * → регенерация главной + всех активных разделов и ПЕРЕРИСОВКА статей, чья запечённая
+ * навигация (раздел, prev/next) меняется (affectedArts) — в браузере тем же render.js,
+ * что и build_index/build_views → один коммит через Worker /api/commit (admin-only):
+ * structure.json + index.html + <slug>/index.html + manifest.json (+ копия
+ * docs/editor/data/) + docs/art/<art>.html затронутых. «+ статья» — так же.
  *
- * ПРЕДЕЛ v1 (потом подправим): хлебные крошки внутри САМИХ статей (.view.html /
- * старый .html) при rename/move раздела не обновляются на лету — списки верны
- * сразу, страницы статей подтянут раздел при следующей полной пересборке.
- * Переименование ЗАГОЛОВКА статьи — через ZML-редактор «Править», не здесь.
+ * Не перерисовываются: страницы при переименовании РАЗДЕЛА (имя в крошке статьи —
+ * SECTION_HUMAN, рантайм уточняет по structure) и подписи prev/next при переименовании
+ * статьи В КАТАЛОГЕ (manifest.title не трогаем; рантайм ya-edit::refreshSiblings берёт
+ * имя из structure). Переименование ЗАГОЛОВКА статьи — через ZML-редактор «Править».
  */
 (function () {
   "use strict";
@@ -32,21 +36,32 @@
     return (owner && seg && /\.github\.io$/i.test(location.host)) ? owner + "/" + seg : "imyavel/yaniktoim";
   })();
   var artDeps = null;
+  // Потолок файлов в одном /api/commit: воркер на файл делает отдельный запрос к GitHub API
+  // (blob) + ~6 служебных, а бесплатный план Cloudflare ограничивает подзапросы (~50 на запрос).
+  var MAX_COMMIT_FILES = 40;
 
+  // Данные, из которых строится коммит, читаем мимо кэша браузера И CDN Pages (max-age 600):
+  // иначе после недавней правки/деплоя в коммит ушли бы устаревшие structure/manifest/статьи.
   Promise.all([
-    import("./editor/render.js?v=20261127-04"),
-    fetch("config/structure.json", { cache: "no-cache" }).then(j),   // свежий после авто-reload (не из кэша)
-    fetch("editor/data/manifest.json").then(j),
+    import("./editor/render.js?v=20261202-01"),
+    getJson("config/structure.json"),
+    getJson("editor/data/manifest.json"),
     fetch("editor/data/template_index.tpl").then(t),
     fetch("editor/data/template_section.tpl").then(t),
     fetch("editor/data/site.json").then(j).catch(function () { return {}; }),
-    fetch("config/display.json").then(j).catch(function () { return {}; })
+    getJson("config/display.json").catch(function () { return {}; })
   ]).then(function (a) {
     deps.renderIndexHtml = a[0].renderIndexHtml;
     deps.renderSectionIndexHtml = a[0].renderSectionIndexHtml;
     deps.renderArticle = a[0].renderArticleHtml;
     // [spl]: текст спойлера в .zml сохраняем закодированным (старый кэш render.js → как есть)
     deps.encodeSpl = a[0].encodeSpoilers || function (z) { return z; };
+    // синк manifest ⇄ structure + перерисовка затронутых статей (см. planSync)
+    deps.syncManifest = a[0].syncManifestWithStructure;
+    deps.affectedArts = a[0].affectedArts;
+    deps.serializeManifest = a[0].serializeManifest;
+    deps.manifestInfo = a[0].manifestInfoFromZml;
+    deps.legacyBodyOf = a[0].legacyBodyFromHtml;
     structure = a[1];
     deps.manifestArr = a[2];
     a[2].forEach(function (r) { byArt[r.art] = r; });
@@ -60,6 +75,10 @@
 
   function j(r) { if (!r.ok) throw new Error(r.url + " " + r.status); return r.json(); }
   function t(r) { if (!r.ok) throw new Error(r.url + " " + r.status); return r.text(); }
+  // свежая копия с сайта: ?_dz=<время> обходит кэш CDN, no-store — кэш браузера (как ze-core.waitForDeploy)
+  function fresh(p) { return p + (p.indexOf("?") < 0 ? "?" : "&") + "_dz=" + Date.now(); }
+  function getText(p) { return fetch(fresh(p), { cache: "no-store" }).then(t); }
+  function getJson(p) { return fetch(fresh(p), { cache: "no-store" }).then(j); }
 
   // ── данные ──────────────────────────────────────────────────────────────────
   function activeSecs() {
@@ -254,35 +273,126 @@
     if (!WORKER) { status("Не задан Worker URL (site.json).", true); return; }
     renumber();
     var buildDate = new Date().toISOString().slice(0, 10);
-    var files = [{ path: "docs/config/structure.json", content: JSON.stringify(structure, null, 2) + "\n" }];
-    files.push({ path: "docs/index.html", content: deps.renderIndexHtml({ structure: structure, manifestByArt: byArt, template: deps.tplIndex, buildDate: buildDate }) });
-    activeSecs().forEach(function (s) {
-      files.push({ path: "docs/" + s.slug + "/index.html",
-        content: deps.renderSectionIndexHtml({ slug: s.slug, structure: structure, manifestByArt: byArt, template: deps.tplSection, buildDate: buildDate }) });
-    });
-    var structJson = files[0].content;   // docs/config/structure.json — его и ждём на сайте
-    status("Сохранение… (" + files.length + " файлов)");
+    var structJson = JSON.stringify(structure, null, 2) + "\n";   // docs/config/structure.json — его и ждём на сайте
+    status("Готовлю manifest и навигацию статей…");
     setBusy(true);
-    fetch(WORKER + "/api/commit", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + sess.token },
-      body: JSON.stringify({ files: files, message: "cms: структура — " + sess.nick })
-    }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
-      .then(function (res) {
-        setBusy(false);
-        if (!res.ok || !res.d.ok) throw new Error((res.d && res.d.error) || "HTTP");
-        // Сразу выходим из управления на заглавную и ждём обновление ТАМ: что именно
-        // ждать (боевой config/structure.json == закоммиченному) кладём в sessionStorage —
-        // бутстрап в index.html подхватит это на загрузке и покажет окно ожидания,
-        // а по приезду деплоя сам перезагрузит заглавную.
-        try {
-          sessionStorage.setItem("ya_deploywait", JSON.stringify({
-            url: new URL("config/structure.json", document.baseURI).href,
-            expect: structJson
-          }));
-        } catch (e) {}
-        location.href = "index.html";
-      }).catch(function (e) { setBusy(false); status("Не сохранилось: " + (e.message || e), true); });
+    planSync(structure).then(function (plan) {
+      if (!confirmSkipped(plan)) { setBusy(false); status("Сохранение отменено.", true); return null; }
+      var files = [{ path: "docs/config/structure.json", content: structJson }];
+      files.push({ path: "docs/index.html", content: deps.renderIndexHtml({ structure: structure, manifestByArt: plan.byArt, template: deps.tplIndex, buildDate: buildDate }) });
+      activeSecs().forEach(function (s) {
+        files.push({ path: "docs/" + s.slug + "/index.html",
+          content: deps.renderSectionIndexHtml({ slug: s.slug, structure: structure, manifestByArt: plan.byArt, template: deps.tplSection, buildDate: buildDate }) });
+      });
+      files = files.concat(plan.files);   // manifest.json ×2 + docs/art/<art>.html затронутых
+      if (files.length > MAX_COMMIT_FILES) {
+        var pages = files.filter(function (f) { return /^docs\/art\//.test(f.path); });
+        if (!confirmStr("Изменений много — файлов в одном коммите: " + files.length + " (из них страниц статей: " + pages.length +
+            "), бесплатный воркер может не справиться.\nОК — сохранить структуру и manifest БЕЗ перерисовки " +
+            "страниц статей (их навигацию поправит офлайн-сборка build_views.mjs).\nОтмена — не сохранять (сохраняйте частями).")) {
+          setBusy(false); status("Сохранение отменено — сохраняйте частями.", true); return null;
+        }
+        files = files.filter(function (f) { return !/^docs\/art\//.test(f.path); });
+      }
+      status("Сохранение… (" + files.length + " файлов)");
+      return fetch(WORKER + "/api/commit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + sess.token },
+        body: JSON.stringify({ files: files, message: "cms: структура — " + sess.nick })
+      }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+        .then(function (res) { return { res: res, plan: plan }; });
+    }).then(function (out) {
+      if (!out) return;
+      var res = out.res;
+      setBusy(false);
+      if (!res.ok || !res.d.ok) throw new Error((res.d && res.d.error) || "HTTP");
+      deps.manifestArr = out.plan.manifest;   // живой manifest = закоммиченный
+      byArt = out.plan.byArt;
+      // Сразу выходим из управления на заглавную и ждём обновление ТАМ: что именно
+      // ждать (боевой config/structure.json == закоммиченному) кладём в sessionStorage —
+      // бутстрап в index.html подхватит это на загрузке и покажет окно ожидания,
+      // а по приезду деплоя сам перезагрузит заглавную.
+      try {
+        sessionStorage.setItem("ya_deploywait", JSON.stringify({
+          url: new URL("config/structure.json", document.baseURI).href,
+          expect: structJson
+        }));
+      } catch (e) {}
+      location.href = "index.html";
+    }).catch(function (e) { setBusy(false); status("Не сохранилось: " + (e.message || e), true); });
+  }
+
+  // ── синк manifest ⇄ structure + перерисовка затронутых статей ──────────────────
+  // structure.json — источник истины; manifest.json держит её производную копию
+  // (section/section_order), из которой запекаются крошки и prev/next статей. Раньше
+  // сохранение структуры manifest не трогало → он и запечённая навигация расходились со
+  // структурой (JS-читателей выручал ya-edit::refreshSiblings, no-JS/краулеров — нет).
+  // st — новая структура; opts.art/opts.zml — новая статья (её .zml ещё не на сайте; её
+  // страницу рендерит вызывающий через renderWith). Возврат: { manifest, byArt, files,
+  // skipped } — files: manifest.json + docs/editor/data/manifest.json (если синк что-то
+  // поменял; байт-в-байт как Python json.dump(indent=2, ensure_ascii=False)) и
+  // docs/art/<art>.html затронутых статей (affectedArts), отрисованные с НОВЫМ manifest из
+  // свежих .zml и «old»-оверлеем из текущей страницы — как build_views.mjs. Не удалось
+  // загрузить/отрисовать → в skipped (страница остаётся как была; рантайм-навигация её выручит).
+  function planSync(st, opts) {
+    opts = opts || {};
+    var zmlOf = {};
+    if (opts.art) zmlOf[opts.art] = opts.zml;
+    return Promise.all([getJson("editor/data/manifest.json"), loadArtDeps()]).then(function (a) {
+      var base = a[0], have = {};
+      base.forEach(function (r) { have[r.art] = 1; });
+      // статьи без записи в manifest (созданы на сайте): обложку/заголовок/дату — из их .zml
+      var missing = st.articles.filter(function (x) { return x && x.art && !have[x.art]; })
+        .map(function (x) { return x.art; });
+      return Promise.all(missing.map(function (art) {
+        if (zmlOf[art] != null) return null;
+        return getText("art/" + art + ".zml").then(function (z) { zmlOf[art] = z; }, function () {});
+      })).then(function () {
+        var info = {};
+        missing.forEach(function (art) { if (zmlOf[art] != null) info[art] = deps.manifestInfo(zmlOf[art]); });
+        var sync = deps.syncManifest(base, st, info);
+        var by = {};
+        sync.manifest.forEach(function (r) { by[r.art] = r; });
+        var arts = sync.changed ? deps.affectedArts(base, sync.manifest).filter(function (x) { return x !== opts.art; }) : [];
+        var skipped = [];
+        return Promise.all(arts.map(function (art) {
+          return Promise.all([
+            zmlOf[art] != null ? zmlOf[art] : getText("art/" + art + ".zml"),
+            getText("art/" + art + ".html")
+          ]).then(function (r) {
+            var html = renderWith(r[0], by[art], sync.manifest, by, deps.legacyBodyOf(r[1]));
+            return html === r[1] ? null : { path: "docs/art/" + art + ".html", content: html };
+          }).catch(function (e) {
+            skipped.push(art + " (" + String((e && e.message) || e).replace(/\?_dz=\d+/, "") + ")");
+            return null;
+          });
+        })).then(function (pages) {
+          var files = [];
+          if (sync.changed) {
+            var mj = deps.serializeManifest(sync.manifest);
+            files.push({ path: "manifest.json", content: mj }, { path: "docs/editor/data/manifest.json", content: mj });
+          }
+          pages.forEach(function (p) { if (p) files.push(p); });
+          return { manifest: sync.manifest, byArt: by, files: files, skipped: skipped };
+        });
+      });
+    });
+  }
+  // Страница статьи — тем же renderArticleHtml и теми же входами, что build_views.mjs.
+  function renderWith(zml, rec, manifest, by, legacyBody) {
+    return deps.renderArticle({
+      zml: zml, rec: rec, manifest: manifest, manifestByArt: by,
+      zoharIndex: artDepsLoaded.zoharIndex, template: artDepsLoaded.templateView,
+      properNouns: artDepsLoaded.properNouns, displayConfig: deps.displayConfig, siteConfig: deps.siteConfig,
+      legacyBody: legacyBody || ""
+    });
+  }
+  // Не все затронутые статьи удалось перерисовать → спросить (их навигацию поправит
+  // следующая офлайн-сборка build_views.mjs). true — продолжать.
+  function confirmSkipped(plan) {
+    if (!plan.skipped.length) return true;
+    return confirmStr("Не удалось перерисовать страницы статей: " + plan.skipped.join(", ") +
+      ".\nИх запечённая навигация (prev/next) обновится при следующей офлайн-сборке.\nСохранить всё равно?");
   }
 
   // ── мелочи ────────────────────────────────────────────────────────────────────
@@ -295,16 +405,17 @@
   // Статья «рождается» в оверлей-редакторе (ze-core) из шаблона; на сайт попадает
   // ТОЛЬКО по «Сохранить» (тогда и становится «не горящей рукописью»). Отмена/
   // закрытие — ничего не коммитит. Новая статья сразу = единый docs/art/NNN.html
-  // (ZML-рендер); «old»-варианта нет (нет архива). Заголовок/дата живут в записи
-  // structure (manifest её ещё не знает) до следующей полной пересборки.
+  // (ZML-рендер); «old»-варианта нет (нет архива). Заголовок/дата — в записи structure;
+  // тем же коммитом статья получает запись manifest (синк, см. planSync) → у неё сразу
+  // prev/next, а соседи по разделу перерисовываются со ссылкой на неё.
   var artDepsLoaded = null;
   function loadArtDeps() {
     if (artDepsLoaded) return Promise.resolve(artDepsLoaded);
     return Promise.all([
-      fetch("editor/data/zohar_index.json").then(j),
-      fetch("editor/data/proper-nouns.txt").then(t),
+      getJson("editor/data/zohar_index.json"),
+      getText("editor/data/proper-nouns.txt"),
       // шаблон вью — всегда свежий (нельзя «запечь» устаревший после деплоя).
-      fetch("editor/data/template_view.html", { cache: "no-store" }).then(t),
+      getText("editor/data/template_view.html"),
       import("./editor/faw_markup.js")   // авто-разметка [faw] на «Сохранить»
     ]).then(function (a) {
       artDepsLoaded = { zoharIndex: a[0], properNouns: a[1], templateView: a[2], fawMarkup: a[3].autoMarkupFaw };
@@ -398,38 +509,55 @@
     return s ? s.name : slug;
   }
 
-  function renderNewView(zml, art, slug, today) {
-    var rec = { art: art, section: slug, title: parseTitle(zml), date_chosen: today, url: "" };
-    return deps.renderArticle({
-      zml: zml, rec: rec, manifest: deps.manifestArr, manifestByArt: byArt,
-      zoharIndex: artDepsLoaded.zoharIndex, template: artDepsLoaded.templateView,
-      properNouns: artDepsLoaded.properNouns, displayConfig: deps.displayConfig, siteConfig: deps.siteConfig
-    });
-  }
-
-  function commitNewArticle(art, slug, zml, html, today, extras) {
-    if (!WORKER) return Promise.reject(new Error("не задан Worker URL (site.json)"));
+  // Структура С новой статьёй (клон; живую не трогаем до успеха коммита — Отмена = ничего):
+  // в конец раздела; заголовок/дата — из шапки (дата из плашки, деф. сегодня) → в каталог.
+  function structureWithNew(art, slug, zml, today) {
     var title = parseTitle(zml) || "Новая статья";
-    var artDate = parseDate(zml) || today;   // дата из плашки (деф. сегодня) — в каталог
-    // Клон structure; живые не трогаем до успеха коммита (Отмена = ничего).
+    var artDate = parseDate(zml) || today;
     var st = JSON.parse(JSON.stringify(structure));
     var ex = st.articles.find(function (a) { return a.art === art; });
     var maxO = st.articles.filter(function (a) { return a.section === slug && a.status !== "archived"; })
       .reduce(function (m, a) { return Math.max(m, a.order); }, -1);
     if (ex) { ex.section = slug; ex.status = "published"; ex.title = title; ex.date = artDate; }
     else st.articles.push({ art: art, section: slug, order: maxO + 1, status: "published", title: title, date: artDate });
+    return st;
+  }
+
+  // Просмотр новой статьи — уже с её будущей записью manifest (prev/next по разделу), как
+  // её отрисует commitNewArticle (там — от свежего manifest; итог коммита — в saveRes.html).
+  function renderNewView(zml, art, slug, today) {
+    var info = {};
+    info[art] = deps.manifestInfo(zml);
+    var sync = deps.syncManifest(deps.manifestArr, structureWithNew(art, slug, zml, today), info);
+    var by = {};
+    sync.manifest.forEach(function (r) { by[r.art] = r; });
+    return renderWith(zml, by[art], sync.manifest, by, "");
+  }
+
+  function commitNewArticle(art, slug, zml, html, today, extras) {
+    if (!WORKER) return Promise.reject(new Error("не задан Worker URL (site.json)"));
+    var st = structureWithNew(art, slug, zml, today);
+    return planSync(st, { art: art, zml: zml }).then(function (plan) {
+      if (!confirmSkipped(plan)) throw new Error("отменено (не перерисованы соседние статьи)");
+      return commitNewArticleFiles(art, slug, zml, st, plan, extras);
+    });
+  }
+
+  function commitNewArticleFiles(art, slug, zml, st, plan, extras) {
+    // страница новой статьи — с НОВЫМ manifest (у неё уже есть запись → prev/next)
+    var artHtml = renderWith(zml, plan.byArt[art], plan.manifest, plan.byArt, "");
     var bd = isoToday();
     // url-unification: новая статья сразу = единый docs/art/NNN.html (ZML-рендер).
     // forced_views/default_view упразднены; «old»-варианта у новой статьи нет.
     var files = [
       { path: "docs/config/structure.json", content: JSON.stringify(st, null, 2) + "\n" },
       { path: "docs/art/" + art + ".zml", content: deps.encodeSpl(zml) },
-      { path: "docs/art/" + art + ".html", content: html },
+      { path: "docs/art/" + art + ".html", content: artHtml },
       { path: "docs/index.html",
-        content: deps.renderIndexHtml({ structure: st, manifestByArt: byArt, template: deps.tplIndex, buildDate: bd }) },
+        content: deps.renderIndexHtml({ structure: st, manifestByArt: plan.byArt, template: deps.tplIndex, buildDate: bd }) },
       { path: "docs/" + slug + "/index.html",
-        content: deps.renderSectionIndexHtml({ slug: slug, structure: st, manifestByArt: byArt, template: deps.tplSection, buildDate: bd }) }
-    ];
+        content: deps.renderSectionIndexHtml({ slug: slug, structure: st, manifestByArt: plan.byArt, template: deps.tplSection, buildDate: bd }) }
+    ].concat(plan.files);   // manifest.json ×2 + перерисованные соседи
     // Картинки (обложка + [img] в тексте) — бинарными файлами в тот же коммит /api/commit
     // (handleCommit пропускает флаг binary в commitFiles). Имена клиент генерит сам
     // (<art>.<ext> / <art>_N.<ext>) — раскладываем в docs/img/, валидируя имя на всякий.
@@ -456,12 +584,16 @@
     }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
       .then(function (res) {
         if (!res.ok || !res.d.ok) throw new Error((res.d && res.d.error) || "HTTP");
-        // успех → отражаем в живой структуре, чтобы дерево показало статью без reload
+        // успех → отражаем в живой структуре и manifest, чтобы дерево показало статью без reload
         structure = st;
-        if (!byArt[art]) byArt[art] = { art: art, title: title, section: slug, date_chosen: today };
+        deps.manifestArr = plan.manifest;
+        byArt = plan.byArt;
         expanded[slug] = true;
         render();
-        return res.d;   // { ok, sha } — sha нужен окну ожидания для проверки статуса деплоя
+        // { ok, sha } — sha нужен окну ожидания для проверки статуса деплоя; html — что
+        // реально закоммичено (ждём на сайте именно его, см. deployWait)
+        res.d.html = artHtml;
+        return res.d;
       });
   }
 
@@ -471,7 +603,7 @@
       var today = isoToday(), art;
       try { art = mintArtId(); } catch (e) { status(e.message, true); return; }
       var zml = templateZml(art, today);
-      import("./ze-core.js?v=20261127-04").then(function (mod) {
+      import("./ze-core.js?v=20261202-01").then(function (mod) {
         status("");
         mod.mountZmlEditor({
           label: "Новая статья · #" + art + " → " + secName(slug),
@@ -490,7 +622,8 @@
             return {
               keepEditorOpen: true,
               url: new URL("art/" + art + ".html", document.baseURI).href,
-              match: function (text) { return text === html; },
+              // ждём ровно закоммиченный html (commitNewArticle рендерит его от свежего manifest)
+              match: function (text) { return text === ((saveRes && saveRes.html) || html); },
               onReady: function () { location.href = "art/" + art + ".html"; },
               // отказоустойчивость: sha создания (статус деплоя) + перезапуск через воркер
               sha: saveRes && saveRes.sha, repo: REPO,

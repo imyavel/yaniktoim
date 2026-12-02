@@ -48,8 +48,11 @@ OG, индексируется). Вид — 5 ZML-тем + «оригинал (�
 - **`zml3/SPEC.md`** — канон формата ZML. Публичная копия — `docs/zml/SPEC.md` (копировать вручную при правке спеки).
 - **`editor/`** — `render.js` (+ `verse_split.js`, `faw_markup.js`, шаблоны `data/template_*.html`) и сборщики.
   `node cms-revival/editor/build_views.mjs [id…]` рендерит `.zml`→`art/NNN.html` (читает `cms-revival/legacy_html/` для «old»-оверлея) И синкает render+шаблоны+темы в `docs/`. OG/индексация — в `template_view.html`.
-  Раздел статьи берётся из `manifest.json`, а для статей, созданных на сайте (их там нет, напр. `38K`, `6A9`), — из
-  `docs/config/structure.json`. Открытый текст `[spl]` в `.zml` (ручная правка) сборщик кодирует на месте.
+  Раздел/prev-next статьи запекаются из `manifest.json`, но сначала сборщик **синкает manifest со structure**
+  (`render.js::syncManifestWithStructure`; structure — источник истины): `section`/`section_order` ← раздел и позиция
+  в `structure.json` (архивная → `section_order: null`, вне prev/next), статьи без записи (созданы на сайте) получают
+  запись; изменился — пишет `manifest.json`, а при сборке по списку id сам добавляет статьи, чья навигация поменялась.
+  Тест — `node cms-revival/editor/manifest_sync_test.mjs`. Открытый текст `[spl]` в `.zml` (ручная правка) сборщик кодирует на месте.
   Тот же `render.js` крутится в браузерном редакторе → паритет байт-в-байт, без дрейфа.
 - **`themes/`** — 5 CSS-тем (`A_editorial`,`B_manuscript`,`swiss`,`cyberpunk`,`ar_deco`) — единственный источник (`docs/themes/` производный).
 - **`worker/`** — Cloudflare Worker `yaniktoim-auth.imyavel.workers.dev`: логин (HMAC-сессия, TTL 12 ч) ·
@@ -62,6 +65,14 @@ OG, индексируется). Вид — 5 ZML-тем + «оригинал (�
 
 ## Как править, собирать, деплоить
 - **Правка на сайте**: статья — ✎ на `art/NNN.html`; структура/новая статья — `structure.html` (admin); песни — `songs/index.html`. Всё → Worker → коммит (Worker пишет `NNN.html`).
+  Сохранение структуры и «+ статья» (`ya-struct.js`) тем же коммитом кладут синхронизированный `manifest.json` (+ копию
+  `docs/editor/data/manifest.json`, байт-в-байт как Python `json.dump(indent=2, ensure_ascii=False)`) и перерисованные
+  `docs/art/<art>.html` статей, чья запечённая навигация меняется (переставленные/перенесённые/архивированные и их соседи,
+  новая статья и её сосед) — тем же `render.js`, что `build_views.mjs`; `.zml` и текущий `.html` («old»-оверлей) читаются
+  с сайта мимо кэша. Не удалось загрузить статью → вопрос «сохранить всё равно?» (её навигацию поправит офлайн-сборка);
+  больше 40 файлов в коммите (воркер шлёт в GitHub API запрос на файл, у бесплатного Cloudflare ~50 подзапросов) →
+  вопрос «сохранить без перерисовки страниц?» (`MAX_COMMIT_FILES` в `ya-struct.js`; страницы поправит `build_views.mjs`).
+  Не перерисовываются: подписи prev/next при переименовании статьи в каталоге и имя раздела в крошке (их уточняет рантайм `ya-edit.js::refreshSiblings`).
 - **Добавление статьи**: `add_art.md` (ZML-конвейер: пишем `.zml`, регистрируем, рендерим) или прямо на сайте (`structure.html`). `archive/add_art_roza.md` — разовая процедура «Роза Мира» (выполнена; драйвер `.batch/roza/`).
 - **Пересборки**: вью+синк — `node cms-revival/editor/build_views.mjs`; песни — правка `docs/songs/index.zml` (руками или в редакторе на сайте) + `build_songs.mjs`
   (**автодобавления `[mus]` в песни нет**: правка статьи с сайта их не трогает; сверка корпуса с галереей — `cms-revival/editor/songs_drift.mjs`, порядок — `add_art.md` §5);

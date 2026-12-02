@@ -23,20 +23,21 @@
 |---|---|---|
 | **`docs/art/<art>.zml`** | КОНТЕНТ + метаданные статьи: `title`, `date`, `summary` (→ OG), `image`, `type`, тело в ZML. Это первичный источник содержимого. | `render.js` (страница статьи) |
 | **`docs/config/structure.json`** | СТРУКТУРА: разделы (имя/порядок/`archived`) + размещение статьи (`section`, `order`, `status`). Источник истины структуры; правится UI-редактором структуры. | `build_index.mjs`, браузерный `ya-struct.js` |
-| **`manifest.json`** | Пер-статейные поля для ОФЛАЙН-рендера: `title`, `date_chosen`, `url`, `section`, `section_order`, `number`, `img`. | `build_views.mjs`, `build_index.mjs` (крошки, prev/next, заголовки/даты в списках) |
+| **`manifest.json`** | Пер-статейные поля для ОФЛАЙН-рендера: `title`, `date_chosen`, `url`, `number`, `img` + **производные** от structure `section`, `section_order`. | `build_views.mjs`, `build_index.mjs` (крошки, prev/next, заголовки/даты в списках) |
 
 Ключевой момент про офлайн-рендер: `build_views.mjs` берёт `rec` из **manifest** —
 из него идут хлебные крошки (раздел), prev/next (`section_order`) и короткий
-`<title>` окна. Если статьи нет в manifest, крошки скатятся в «Без категории», а
-prev/next исчезнут. Браузерное «+ статья» этого не делает (manifest узнаёт о статье
-лишь при ручном дозаписи) — поэтому **офлайн-путь надёжнее: обновляем и
-`structure.json`, и `manifest.json`**, тогда страница, навигация и списки верны сразу,
-локально, до push.
+`<title>` окна. **`section`/`section_order` в manifest — производная копия structure:**
+`build_views.mjs` в начале синкает их со `structure.json` (`render.js::syncManifestWithStructure`;
+архивная статья → `section_order: null`, вне prev/next), а статье без записи в manifest
+дописывает запись (title/date — из structure, обложка — из `.zml`, `url: ""`). То же делает
+сайт: «Сохранить» структуры и «+ статья» коммитят обновлённый manifest и перерисованные
+страницы затронутых статей.
 
-> ⚠️ **Два порядка должны совпадать.** Порядок в списке раздела = `order` в
-> structure.json; prev/next = `section_order` в manifest.json. При вставке в середину
-> раздела сдвигай `+1` ОБА у всех статей, идущих после новой. В конец раздела —
-> просто `max(...)+1`, сдвигать никого не надо.
+> ⚠️ **Порядок задаёт только `order` в structure.json.** `section_order` руками не
+> выставлять и не сдвигать — его пересчитывает синк (позиция 0..n-1 по `order`, затем `art`).
+> При вставке в середину раздела сдвигай `+1` `order` (structure) у статей после новой;
+> в конец раздела — просто `max(order)+1`.
 
 > ⚠️ **`tools/build_structure.py` НЕ запускать** в живом режиме — он пересобирает
 > `structure.json` из manifest и затирает все ручные/UI-правки структуры. Это
@@ -129,25 +130,25 @@ audio: [{"url": "...", "label": "Слушать аудио-озвучку"}]  # 
 { "art": "66Q", "section": "dabudet", "order": <позиция 0-based>, "status": "published" }
 ```
 
-**`manifest.json`** — добавить запись (массив объектов). Поля, которые реально читает
-рендер, помечены ★; остальные — для консистентности с корпусом:
+**`manifest.json`** — добавить запись (массив объектов), если у статьи есть ссылка-источник
+(`url`) или нужен свой `title`/`number`; без записи её допишет синк `build_views.mjs` (с `url: ""`).
+Поля, которые реально читает рендер, помечены ★; остальные — для консистентности с корпусом:
 ```json
 {
   "art": "66Q",
-  "section": "dabudet",                ★ крошки
+  "section": "dabudet",                ★ крошки (синк перепишет из structure)
   "title": "ТОЧНОЕ НАЗВАНИЕ СТАТЬИ",   ★ <title> окна, заголовок в списках, подписи prev/next
   "date_chosen": "2026-06-26",         ★ дата в byline/списках (если нет fm.date)
   "url": "https://dzen.ru/a/…",        ★ ссылка-источник в byline
-  "section_order": <та же позиция, что order>,  ★ prev/next
-  "number": "353",                     следующий по корпусу (текущий total+1)
+  "number": "353",                     следующий по корпусу (максимальный number + 1)
   "img": "66Q.jpg",
   "stem": "2026_06_26_66Q",
   "date_source": "manual"
 }
 ```
-`number` — порядковый по корпусу (на момент 352 статей новый = 353). При вставке в
-середину раздела сдвинуть на `+1` `section_order` (manifest) И `order` (structure) у
-всех статей раздела ПОСЛЕ новой — синхронно.
+`section_order` НЕ вписывать: его поставит синк при `build_views.mjs` (★ prev/next), заодно
+определив соседей, которых надо перерисовать. При вставке в середину раздела сдвинуть на `+1`
+только `order` (structure) у статей раздела ПОСЛЕ новой.
 
 ---
 
@@ -159,15 +160,14 @@ cd C:\Users\admin\imyavel\yaniktoim
 node cms-revival/editor/build_views.mjs 66Q          # docs/art/66Q.zml → docs/art/66Q.html
 node cms-revival/editor/build_index.mjs              # пересобрать docs/index.html + все docs/<slug>/index.html из structure.json
 ```
-- `build_views.mjs <art>` рендерит ОДНУ статью (без аргументов — весь корпус,
-  идемпотентно). Он же синкает темы и `docs/editor/` (производные — не править руками).
+- `build_views.mjs <art>` рендерит статью (без аргументов — весь корпус,
+  идемпотентно). Он же синкает manifest со structure, темы и `docs/editor/` (производные — не править руками).
 - `build_index.mjs` регенерирует главную и страницы разделов (счётчики, `<li>`,
   meta-описания) из `structure.json`+`manifest.json`. **Руками индексы НЕ править.**
-- **Швы prev/next у соседей:** их страницы построены без знания о новой статье.
-  Перерендерить соседей (или весь корпус), чтобы их prev/next подхватили новую:
-  ```bash
-  node cms-revival/editor/build_views.mjs <prev_art> <next_art>   # либо без аргументов — все
-  ```
+- **Швы prev/next у соседей** закрываются сами: если синк поменял manifest (новая статья
+  получила `section_order`/запись), `build_views.mjs <art>` печатает «+ затронутые синком
+  manifest: …» и перерисовывает и соседей. Если `section_order` всё же вписан руками (синку
+  нечего менять) — перерендерить соседей явно (`build_views.mjs <prev> <next>`) или весь корпус.
 
 Локальная отладка вёрстки — превью (`preview_*`, конфиг `zml-preview`, порт 8099)
 или `viewshots.py`. Вёрстку проверять ЛОКАЛЬНО до push. Превью на время правок
@@ -263,10 +263,11 @@ PROJECT.md). Для одной статьи в одном репо достат�
 Лёгкий путь без локального рендера: «Управление» внизу главной → вход → Админка →
 «Управление структурой» (`structure.html`) → у нужного раздела «+ статья» → ZML-
 редактор (шаблон с примерами) → «Сохранить». Воркер коммитит `.zml`+`.html`+
-`structure.json`+перегенерированные индексы (+картинки). art-id минтится сам.
-**Ограничение:** manifest НЕ обновляется → prev/next и короткий `<title>` появятся
-только после ручной дозаписи в `manifest.json` и `build_views.mjs`. Для аккуратной
-навигации сразу — предпочесть офлайн-путь (шаги 0–8).
+`structure.json`+перегенерированные индексы (+картинки) **+ `manifest.json` (и копию
+`docs/editor/data/manifest.json`) с записью новой статьи + перерисованную страницу соседа**
+(prev/next у новой статьи и у него — сразу). art-id минтится сам. Запись manifest — с `url: ""`:
+ссылку-источник (если есть) дописать потом офлайн в `manifest.json` + `build_views.mjs <art>`.
+Песнь Ступеней (§5) и поиск (§7) сайт по-прежнему не трогает.
 
 ---
 
@@ -276,8 +277,8 @@ PROJECT.md). Для одной статьи в одном репо достат�
 - [ ] `art`-id вычислен и свободен; `date_chosen`, `section` определены
 - [ ] `docs/art/<art>.zml` написан (frontmatter: title, date, type, **summary**, image?; тело в ZML)
 - [ ] запись в `structure.json` (`art/section/order/status`) — order проставлен, соседи сдвинуты при вставке в середину
-- [ ] запись в `manifest.json` (title, date_chosen, url, **section_order**=order, number, img) — бэкап `manifest.bak.json`
-- [ ] `build_views.mjs <art>` + `build_index.mjs`; соседи перерендерены (prev/next)
+- [ ] запись в `manifest.json` (title, date_chosen, url, number, img; **без** `section_order` — его ставит синк) — бэкап `manifest.bak.json`
+- [ ] `build_views.mjs <art>` (синк manifest + соседи «+ затронутые синком») + `build_index.mjs`
 - [ ] локальная проверка вёрстки (превью), крошки/byline/prev/next/обложка верны
 - [ ] Песнь Ступеней — ЕСЛИ есть YouTube-музыка (`[mus]`): плитки в `index.zml` (дубли искать по НАЗВАНИЮ песни, не ytID — допись art в готовую плитку), `build_songs.mjs`, счётчик РУКАМИ в `index.zml` + `structure.json::specials[songs].meta`, затем `build_index.mjs`
 - [ ] `reindex.bat` (Pagefind + sitemap)

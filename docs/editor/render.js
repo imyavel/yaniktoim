@@ -1745,26 +1745,151 @@ function makeSlug(text) {
 // SIBLINGS (prev/next)
 // ════════════════════════════════════════════════════════════════════════════
 
-function siblings(rec, manifest) {
+// Соседи статьи в разделе по manifest (section + целый section_order; null/нет —
+// статья вне навигации, напр. архивная). ОДНА логика и для запекания prev/next
+// (siblings), и для расчёта «затронутых» статей (affectedArts) — без дрейфа.
+function siblingRecs(rec, manifest) {
   const section = rec.section;
   const order = rec.section_order;
-  if (!section || order === undefined || order === null) return ["", ""];
+  if (!section || order === undefined || order === null) return [null, null];
   const sibs = manifest
     .filter((r) => r.section === section && Number.isInteger(r.section_order))
     .sort((a, b) => a.section_order - b.section_order);
   const idx = sibs.findIndex((r) => r.art === rec.art);
-  if (idx === -1) return ["", ""];
-  let prevHtml = "";
-  let nextHtml = "";
-  if (idx > 0) {
-    const p = sibs[idx - 1];
-    prevHtml = `<a href="${p.art}.html">← ${htmlEscape(p.title || p.art)}</a>`;
-  }
-  if (idx < sibs.length - 1) {
-    const nx = sibs[idx + 1];
-    nextHtml = `<a href="${nx.art}.html">${htmlEscape(nx.title || nx.art)} →</a>`;
-  }
+  if (idx === -1) return [null, null];
+  return [idx > 0 ? sibs[idx - 1] : null, idx < sibs.length - 1 ? sibs[idx + 1] : null];
+}
+
+function siblings(rec, manifest) {
+  const [p, nx] = siblingRecs(rec, manifest);
+  const prevHtml = p ? `<a href="${p.art}.html">← ${htmlEscape(p.title || p.art)}</a>` : "";
+  const nextHtml = nx ? `<a href="${nx.art}.html">${htmlEscape(nx.title || nx.art)} →</a>` : "";
   return [prevHtml, nextHtml];
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// MANIFEST ⇄ STRUCTURE (синк). Чистые функции без DOM/fs — общие для
+// build_views.mjs (Node) и docs/ya-struct.js (браузер: «Сохранить» структуры и
+// «+ статья»). structure.json — ИСТОЧНИК ИСТИНЫ структуры (раздел, порядок, статус);
+// manifest.json держит её производную копию section/section_order, из которой
+// запекаются крошки/тема раздела и prev/next (siblings). Синк переписывает только эти
+// два поля и дописывает записи статей, которых в manifest нет (созданы на сайте);
+// заголовки/url/даты существующих записей не трогает.
+// ════════════════════════════════════════════════════════════════════════════
+
+// Порядок статей раздела — как на сайте (ya-struct secArticles, renderSectionIndexHtml,
+// ya-edit refreshSiblings): только не-archived, по order, при равенстве — по art.
+function byOrderThenArt(x, y) { return (x.order - y.order) || (x.art < y.art ? -1 : 1); }
+
+// Поля для НОВОЙ записи manifest из .zml статьи (фолбэк к записи structure).
+export function manifestInfoFromZml(zml) {
+  const [fm] = parseFrontmatter(String(zml == null ? "" : zml).replace(/\r\n?/g, "\n"));
+  const title = (fm.title || "").replace(/\s*\[\^[^\]\s]+\]/g, "").replace(/\s{2,}/g, " ").trim();
+  return { title, date: (fm.date || "").trim(), img: (fm.image || "").trim() || null };
+}
+
+// manifest (массив записей) + structure → { manifest: НОВЫЙ массив (вход не мутируется;
+// неизменённые записи — те же объекты), changed, updated: [{art, from, to}], added: [art] }.
+// • Статья structure, есть в manifest: section ← structure; section_order ← позиция в
+//   разделе (0..n-1, порядок как на сайте). Архивная → section_order = null: вне prev/next
+//   (siblings берёт только целые), как и в списках/рантайме; её раздел сохраняется (крошки).
+// • Статья structure, нет в manifest (создана на сайте) → запись по образцу корпусных
+//   ручных (6BU): art, section, title, date_chosen, url, section_order, number, img, stem,
+//   date_source="structure"; в конец массива, в порядке structure.articles. title/date — из
+//   записи structure, фолбэк — info[art] ({title,date,img,url}, см. manifestInfoFromZml).
+// • Запись manifest без статьи в structure — без изменений.
+export function syncManifestWithStructure(manifest, structure, info) {
+  info = info || {};
+  const stByArt = new Map();
+  for (const a of (structure && structure.articles) || []) {
+    if (a && a.art && !stByArt.has(a.art)) stByArt.set(a.art, a);
+  }
+  const bySec = new Map();
+  for (const a of stByArt.values()) {
+    if (a.status === "archived") continue;
+    if (!bySec.has(a.section)) bySec.set(a.section, []);
+    bySec.get(a.section).push(a);
+  }
+  const pos = new Map();
+  for (const list of bySec.values()) list.sort(byOrderThenArt).forEach((a, i) => pos.set(a.art, i));
+  const orderOf = (art) => (pos.has(art) ? pos.get(art) : null);
+
+  const out = [], updated = [], added = [], seen = new Set();
+  let maxNum = 0;
+  for (const r of manifest) {
+    seen.add(r.art);
+    const n = parseInt(r.number, 10);
+    if (Number.isFinite(n) && n > maxNum) maxNum = n;
+    const a = stByArt.get(r.art);
+    if (!a) { out.push(r); continue; }
+    const section = a.section || r.section;
+    const so = orderOf(r.art);
+    if (r.section === section && r.section_order === so) { out.push(r); continue; }
+    out.push({ ...r, section, section_order: so });
+    updated.push({
+      art: r.art,
+      from: { section: r.section, section_order: r.section_order === undefined ? null : r.section_order },
+      to: { section, section_order: so },
+    });
+  }
+  for (const a of stByArt.values()) {
+    if (seen.has(a.art)) continue;
+    seen.add(a.art);
+    const inf = info[a.art] || {};
+    const date = a.date || inf.date || "";
+    out.push({
+      art: a.art,
+      section: a.section || "other",
+      title: a.title || inf.title || "",
+      date_chosen: date,
+      url: inf.url || "",
+      section_order: orderOf(a.art),
+      number: String(++maxNum).padStart(3, "0"),
+      img: inf.img || null,
+      stem: (date ? date.replace(/-/g, "_") + "_" : "") + a.art,
+      date_source: "structure",
+    });
+    added.push(a.art);
+  }
+  return { manifest: out, changed: updated.length > 0 || added.length > 0, updated, added };
+}
+
+// Всё, что renderArticleHtml запекает в страницу статьи из manifest (кроме [[art]]/[shir]-
+// ссылок на ДРУГИЕ статьи): раздел, короткий заголовок окна, источник, дата-фолбэк, prev/next.
+function navSignature(rec, manifest) {
+  const [p, n] = siblingRecs(rec, manifest);
+  return [rec.section || "", rec.title || "", rec.url || "", rec.date_chosen || "",
+    p ? p.art : "", p ? (p.title || p.art) : "", n ? n.art : "", n ? (n.title || n.art) : ""].join("\u0000");
+}
+
+// Статьи, чьи запечённые страницы при переходе old→new manifest меняются (раздел, prev/next
+// и их подписи, …) + все записи, которых в old не было. Порядок — как в newManifest.
+export function affectedArts(oldManifest, newManifest) {
+  const oldBy = new Map(oldManifest.map((r) => [r.art, r]));
+  const out = [];
+  for (const r of newManifest) {
+    const o = oldBy.get(r.art);
+    if (!o || navSignature(o, oldManifest) !== navSignature(r, newManifest)) out.push(r.art);
+  }
+  return out;
+}
+
+// Байт-в-байт как Python json.dump(obj, f, ensure_ascii=False, indent=2): отступ 2,
+// не-ASCII как есть, БЕЗ хвостового перевода строки (так manifest.json лежит в git).
+export function serializeManifest(manifest) {
+  return JSON.stringify(manifest, null, 2);
+}
+
+// «old»-оверлей из УЖЕ отрендеренной страницы: тело <template id="legacy-render"> как
+// текст (байт-в-байт то, что build_views подставил в {{LEGACY_BODY}}; DOM-сериализация
+// дала бы косметику open=""/—). Нет носителя → "" (zml-only статья).
+export function legacyBodyFromHtml(html) {
+  const open = '<template id="legacy-render">';
+  const s = String(html == null ? "" : html);
+  const i = s.indexOf(open);
+  if (i < 0) return "";
+  const e = s.indexOf("</template>", i + open.length);
+  return e < 0 ? "" : s.slice(i + open.length, e);
 }
 
 // ════════════════════════════════════════════════════════════════════════════
