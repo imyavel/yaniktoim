@@ -43,7 +43,7 @@
   // Данные, из которых строится коммит, читаем мимо кэша браузера И CDN Pages (max-age 600):
   // иначе после недавней правки/деплоя в коммит ушли бы устаревшие structure/manifest/статьи.
   Promise.all([
-    import("./editor/render.js?v=20261202-01"),
+    import("./editor/render.js?v=20261205-01"),
     getJson("config/structure.json"),
     getJson("editor/data/manifest.json"),
     fetch("editor/data/template_index.tpl").then(t),
@@ -603,7 +603,7 @@
       var today = isoToday(), art;
       try { art = mintArtId(); } catch (e) { status(e.message, true); return; }
       var zml = templateZml(art, today);
-      import("./ze-core.js?v=20261202-01").then(function (mod) {
+      import("./ze-core.js?v=20261205-01").then(function (mod) {
         status("");
         mod.mountZmlEditor({
           label: "Новая статья · #" + art + " → " + secName(slug),
