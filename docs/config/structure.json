@@ -104,31 +104,31 @@
     {
       "art": "266",
       "section": "best",
-      "order": 9,
+      "order": 8,
       "status": "published"
     },
     {
       "art": "2BK",
       "section": "best",
-      "order": 10,
+      "order": 9,
       "status": "published"
     },
     {
       "art": "539",
       "section": "best",
-      "order": 11,
+      "order": 10,
       "status": "published"
     },
     {
       "art": "215B",
       "section": "best",
-      "order": 12,
+      "order": 11,
       "status": "published"
     },
     {
       "art": "33H",
       "section": "best",
-      "order": 13,
+      "order": 12,
       "status": "published"
     },
     {
@@ -2000,14 +2000,14 @@
     {
       "art": "6BUA",
       "section": "best",
-      "order": 8,
+      "order": 13,
       "status": "published"
     },
     {
       "art": "69T",
       "section": "other",
       "order": 0,
-      "status": "published"
+      "status": "archived"
     },
     {
       "art": "591",
