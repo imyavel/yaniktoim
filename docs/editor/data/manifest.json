@@ -5714,5 +5714,17 @@
     "img": "6BR.jpg",
     "stem": "2023_01_01_6BR",
     "date_source": "structure"
+  },
+  {
+    "art": "6C4",
+    "section": "dabudet",
+    "title": "Есть на Свете цветок...",
+    "date_chosen": "2026-12-04",
+    "url": "https://proza.ru/2026/12/04/140",
+    "number": "360",
+    "img": null,
+    "stem": "2026_12_04_6C4",
+    "date_source": "manual",
+    "section_order": 54
   }
 ]
