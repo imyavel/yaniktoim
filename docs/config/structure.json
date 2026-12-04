@@ -49,7 +49,7 @@
       "slug": "songs",
       "name": "Песнь Ступеней",
       "href": "songs/index.html",
-      "meta": "233 композиции"
+      "meta": "235 композиций"
     }
   ],
   "articles": [
@@ -2212,6 +2212,12 @@
       "art": "6BU",
       "section": "cyberson",
       "order": 22,
+      "status": "published"
+    },
+    {
+      "art": "6C4",
+      "section": "dabudet",
+      "order": 54,
       "status": "published"
     }
   ]
