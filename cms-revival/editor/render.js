@@ -2181,6 +2181,17 @@ export function renderArticleHtml(ctx) {
   // старый html). Атрибут оставлен в шаблоне ради синка docs/editor/data/
   // (служебную копию шаблона Pagefind индексировать не должен), а из вывода убираем.
   html = replaceAllLiteral(html, ' data-pagefind-ignore="all"', '');
+  // Чужой текст (fm.author — перепечатка со ссылкой на первоисточник, 6C5): в byline —
+  // этот автор вместо «Элиягу Бар Малей»; строки «Адаптировано…» и CC BY сайта →
+  // пометка о перепечатке. Без fm.author страница байт-в-байт прежняя.
+  const foreignAuthor = (p.fm.author || "").trim();
+  if (foreignAuthor) {
+    html = replaceAllLiteral(html, '<p class="byline">Элиягу Бар Малей · ',
+      `<p class="byline">${htmlEscape(foreignAuthor)} · `);
+    html = html.replace(/<p class="attrib">[\s\S]*?<\/p>\s*<p class="license">[\s\S]*?<\/p>/,
+      `<p class="license">Автор текста — ${htmlEscape(foreignAuthor)}. Текст приведён со ссылкой ` +
+      `на первоисточник; условия CC BY 4.0 этого сайта на него не распространяются.</p>`);
+  }
   // «old»-носитель: тело архивного старого html. build_views.mjs наполняет
   // ctx.legacyBody (вынимает из cms-revival/legacy_html/); в браузерном редакторе
   // его нет → пусто, и boot прячет опцию «оригинал». Подставляем ПОСЛЕДНИМ —
